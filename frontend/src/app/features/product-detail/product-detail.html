@@ -1,0 +1,126 @@
+<div class="container page">
+  @if (loading()) {
+    <div class="layout" aria-busy="true" aria-label="იტვირთება">
+      <div class="gallery"><div class="main skeleton"></div></div>
+      <div class="info">
+        <div class="skeleton sk sk--sm"></div>
+        <div class="skeleton sk sk--lg"></div>
+        <div class="skeleton sk sk--md"></div>
+        <div class="skeleton sk sk--block"></div>
+      </div>
+    </div>
+  } @else if (notFound()) {
+    <app-empty-state
+      icon="search"
+      title="სამკაული ვერ მოიძებნა"
+      message="შესაძლოა ეს სამკაული აღარ არის ხელმისაწვდომი ან ბმული არასწორია."
+    >
+      <a routerLink="/catalog" class="btn btn--outline btn--sm">კატალოგში დაბრუნება</a>
+    </app-empty-state>
+  } @else if (error()) {
+    <app-empty-state
+      icon="alert"
+      tone="error"
+      title="ინფორმაციის ჩატვირთვა ვერ მოხერხდა"
+      message="სერვერთან კავშირი ვერ დამყარდა. სცადეთ ხელახლა."
+    >
+      <button type="button" class="btn btn--outline btn--sm" (click)="load()">თავიდან ცდა</button>
+    </app-empty-state>
+  } @else if (product(); as p) {
+    <nav class="crumbs" aria-label="ნავიგაციის ბილიკი">
+      <a routerLink="/">მთავარი</a>
+      <span aria-hidden="true">/</span>
+      <a routerLink="/catalog">კატალოგი</a>
+      @if (p.categoryName) {
+        <span aria-hidden="true">/</span>
+        <a routerLink="/catalog" [queryParams]="{ category: p.categoryId }">{{ p.categoryName }}</a>
+      }
+    </nav>
+
+    <article class="layout">
+      <div class="gallery">
+        <div class="main">
+          <img
+            [src]="gallery()[activeImage()]"
+            [alt]="p.name"
+            fetchpriority="high"
+            (error)="onImageError($event)"
+          />
+          @if (p.isFeatured) {
+            <span class="badge">რჩეული</span>
+          }
+        </div>
+        @if (gallery().length > 1) {
+          <div class="thumbs" role="tablist" aria-label="ფოტოები">
+            @for (src of gallery(); track src; let i = $index) {
+              <button
+                type="button"
+                role="tab"
+                [attr.aria-selected]="i === activeImage()"
+                [class.is-active]="i === activeImage()"
+                (click)="activeImage.set(i)"
+                [attr.aria-label]="'ფოტო ' + (i + 1)"
+              >
+                <img [src]="src" alt="" loading="lazy" />
+              </button>
+            }
+          </div>
+        }
+      </div>
+
+      <div class="info">
+        @if (p.categoryName) {
+          <p class="eyebrow">{{ p.categoryName }}</p>
+        }
+        <h1>{{ p.name }}</h1>
+        <p class="price">{{ p.price | gel }}</p>
+
+        <div class="availability">
+          <app-icon name="sparkle" [size]="16" />
+          <span>მარაგისა და ზომის შესახებ ინფორმაციისთვის მოგვწერეთ</span>
+        </div>
+
+        @if (p.description) {
+          <div class="description">
+            <h2 class="label">აღწერა</h2>
+            <p>{{ p.description }}</p>
+          </div>
+        }
+
+        @if (specs().length) {
+          <dl class="specs">
+            @for (s of specs(); track s.label) {
+              <div>
+                <dt>{{ s.label }}</dt>
+                <dd>{{ s.value }}</dd>
+              </div>
+            }
+          </dl>
+        }
+
+        <div class="order">
+          <app-contact-actions />
+          <p class="order__note">
+            ონლაინ გადახდა არ ხორციელდება — შეკვეთისთვის დაგვიკავშირდით და მოგაწვდით ყველა დეტალს.
+          </p>
+        </div>
+      </div>
+    </article>
+
+    @if (related().length) {
+      <section class="related" aria-labelledby="related-title">
+        <div class="related__head">
+          <h2 id="related-title">შესაძლოა მოგეწონოს</h2>
+          <a routerLink="/catalog" [queryParams]="{ category: p.categoryId }" class="link-underline">
+            ყველა <app-icon name="arrow" [size]="16" />
+          </a>
+        </div>
+        <div class="related__grid">
+          @for (r of related(); track r.id) {
+            <app-product-card [product]="r" />
+          }
+        </div>
+      </section>
+    }
+  }
+</div>

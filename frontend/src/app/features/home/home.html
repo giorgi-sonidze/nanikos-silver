@@ -1,0 +1,239 @@
+<!-- 1 · Hero -->
+<section class="hero" aria-labelledby="hero-title">
+  <div class="hero__inner container">
+    <div class="hero__media">
+      <img
+        class="hero__img"
+        [src]="images.hero"
+        alt="ქალის ხელები დახვეწილი სამკაულებით ვარდისფერ ფონზე"
+        fetchpriority="high"
+        loading="eager"
+      />
+      <img class="hero__detail" [src]="images.heroDetail" alt="" aria-hidden="true" loading="eager" />
+      <span class="hero__vertical" aria-hidden="true">Silver Jewelry</span>
+    </div>
+
+    <div class="hero__copy">
+      <p class="eyebrow">Naniko's Silver · ვერცხლის სამკაულები</p>
+      <h1 id="hero-title">
+        ვერცხლი, რომელიც
+        <em>ნაზად ანათებს</em>
+      </h1>
+      <p class="hero__lead">
+        დახვეწილი ვერცხლის სამკაულები ყოველი დღისა და განსაკუთრებული მომენტებისთვის — შექმნილი იმისთვის, რომ
+        შენი სტილის ნაწილი გახდეს.
+      </p>
+      <div class="hero__actions">
+        <a routerLink="/catalog" class="btn">
+          კოლექციის ნახვა
+          <app-icon name="arrow" [size]="18" />
+        </a>
+        <a routerLink="/about" class="btn btn--outline">ჩვენი ისტორია</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 2 · Brand introduction -->
+<section class="intro section" aria-labelledby="intro-title">
+  <div class="container intro__inner">
+    <svg class="ornament" viewBox="0 0 60 24" aria-hidden="true">
+      <path d="M30 11C24 2 13 1 14 8s11 8 16 3Z" />
+      <path d="M30 11C36 2 47 1 46 8s-11 8-16 3Z" />
+      <path class="t" d="M29 12l-6 10 3-1 2 2 2-11Zm2 0 6 10-3-1-2 2-2-11Z" />
+      <circle cx="30" cy="11" r="2.6" class="g" />
+    </svg>
+    <h2 id="intro-title" class="intro__quote">
+      ყოველი სამკაული — პატარა ისტორია, რომელსაც ყოველდღე თან ატარებ.
+    </h2>
+    <ul class="values">
+      <li>
+        <span class="values__num">01</span>
+        <h3>დახვეწილი დიზაინი</h3>
+        <p>მინიმალისტური ფორმები, რომლებიც ნებისმიერ სტილს ერგება.</p>
+      </li>
+      <li>
+        <span class="values__num">02</span>
+        <h3>ვერცხლის ბრწყინვალება</h3>
+        <p>ნაზი ნათება, რომელიც დღიდან საღამომდე შენთანაა.</p>
+      </li>
+      <li>
+        <span class="values__num">03</span>
+        <h3>პერსონალური მომსახურება</h3>
+        <p>მოგვწერე და დაგეხმარებით სრულყოფილი სამკაულის შერჩევაში.</p>
+      </li>
+    </ul>
+  </div>
+</section>
+
+<!-- 3 · Featured collection -->
+<section class="featured section">
+  <div class="container">
+    <div class="section-head">
+      <app-section-heading eyebrow="რჩეული" title="რჩეული კოლექცია" subtitle="ჩვენი საყვარელი ნამუშევრები, შერჩეული განსაკუთრებით შენთვის." />
+      <a routerLink="/catalog" class="link-underline head-link">
+        ყველა სამკაული <app-icon name="arrow" [size]="16" />
+      </a>
+    </div>
+
+    @if (loading()) {
+      <div class="rail">
+        @for (s of skeletons; track s) {
+          <app-product-skeleton />
+        }
+      </div>
+    } @else if (error()) {
+      <app-empty-state
+        icon="alert"
+        tone="error"
+        title="პროდუქტების ჩატვირთვა ვერ მოხერხდა"
+        message="სერვერთან კავშირი ვერ დამყარდა. სცადეთ ხელახლა."
+      >
+        <button type="button" class="btn btn--outline btn--sm" (click)="load()">თავიდან ცდა</button>
+      </app-empty-state>
+    } @else if (featured().length === 0) {
+      <app-empty-state title="კოლექცია მალე დაემატება" message="ახალი სამკაულები უახლოეს დღეებში გამოჩნდება." />
+    } @else {
+      <div class="rail">
+        @for (p of featured(); track p.id; let i = $index) {
+          <app-product-card [product]="p" [priority]="i < 2" />
+        }
+      </div>
+    }
+  </div>
+</section>
+
+<!-- 4 · Categories -->
+@if (!error() && (loading() || categoryTiles().length)) {
+  <section class="categories section">
+    <div class="container">
+      <app-section-heading class="center" eyebrow="კატეგორიები" title="აირჩიე შენი სტილი" />
+      <div class="cat-grid">
+        @if (loading()) {
+          @for (s of skeletons; track s) {
+            <div class="cat-tile skeleton" aria-hidden="true"></div>
+          }
+        } @else {
+          @for (c of categoryTiles(); track c.id) {
+            <a class="cat-tile" routerLink="/catalog" [queryParams]="{ category: c.id }">
+              <img [src]="c.image" [alt]="c.name" loading="lazy" />
+              <span class="cat-tile__body">
+                <span class="cat-tile__name">{{ c.name }}</span>
+                <span class="cat-tile__count">{{ c.count }} სამკაული</span>
+              </span>
+            </a>
+          }
+        }
+      </div>
+    </div>
+  </section>
+}
+
+<!-- 5 · New arrivals -->
+@if (!error() && (loading() || newest().length)) {
+  <section class="arrivals section">
+    <div class="container">
+      <div class="section-head">
+        <app-section-heading eyebrow="სიახლეები" title="ახალი ნამუშევრები" />
+        <a routerLink="/catalog" [queryParams]="{ sort: 'newest' }" class="link-underline head-link">
+          სრული კატალოგი <app-icon name="arrow" [size]="16" />
+        </a>
+      </div>
+      <div class="grid">
+        @if (loading()) {
+          @for (s of skeletons; track s) {
+            <app-product-skeleton />
+          }
+        } @else {
+          @for (p of newest(); track p.id) {
+            <app-product-card [product]="p" />
+          }
+        }
+      </div>
+    </div>
+  </section>
+}
+
+<!-- 6 · Brand story -->
+<section class="story" aria-labelledby="story-title">
+  <div class="container story__inner">
+    <div class="story__media">
+      <img class="story__img" [src]="images.story" alt="ქალი ვერცხლის საყურით" loading="lazy" />
+      <img class="story__detail" [src]="images.storyDetail" alt="" aria-hidden="true" loading="lazy" />
+    </div>
+    <div class="story__copy">
+      <p class="eyebrow">ჩვენი ისტორია</p>
+      <h2 id="story-title">სიყვარულით შექმნილი <em>დეტალები</em></h2>
+      <p>
+        Naniko's Silver დაიბადა სიყვარულით ვერცხლისა და იმ პატარა დეტალების მიმართ, რომლებიც ქალს განსაკუთრებულად
+        აგრძნობინებს თავს. ყოველ სამკაულს ვარჩევთ ისე, რომ იყოს თანამედროვე, ნაზი და დროში მდგრადი.
+      </p>
+      <a routerLink="/about" class="link-underline">
+        გაიგე მეტი ჩვენ შესახებ <app-icon name="arrow" [size]="16" />
+      </a>
+    </div>
+  </div>
+</section>
+
+<!-- 7 · Instagram -->
+<section class="insta section">
+  <div class="container">
+    <app-section-heading class="center" eyebrow="Instagram" title="შემოგვიერთდი Instagram-ზე">
+      @if (instagram) {
+        <a [href]="instagram.url" target="_blank" rel="noopener" class="insta__handle">{{ instagram.handle }}</a>
+      }
+    </app-section-heading>
+    <div class="insta__grid">
+      @for (src of images.instagram; track src; let i = $index) {
+        <a
+          class="insta__tile"
+          [href]="instagram?.url ?? '#'"
+          target="_blank"
+          rel="noopener"
+          [attr.aria-label]="'Instagram ფოტო ' + (i + 1)"
+        >
+          <img [src]="src" alt="" loading="lazy" />
+          <span class="insta__overlay"><app-icon name="instagram" [size]="26" /></span>
+        </a>
+      }
+    </div>
+  </div>
+</section>
+
+<!-- 8 · Contact -->
+<section class="contact-strip" aria-labelledby="contact-title">
+  <div class="container contact-strip__inner">
+    <div class="contact-strip__lead">
+      <p class="eyebrow">კონტაქტი</p>
+      <h2 id="contact-title">მოგვწერე — სიამოვნებით დაგეხმარებით</h2>
+    </div>
+    <ul class="contact-strip__list">
+      @if (contact.phone) {
+        <li>
+          <app-icon name="phone" [size]="20" />
+          <span>
+            <small>ტელეფონი</small>
+            @if (contact.phoneHref) {
+              <a [href]="contact.phoneHref">{{ contact.phone }}</a>
+            } @else {
+              {{ contact.phone }}
+            }
+          </span>
+        </li>
+      }
+      @if (contact.city) {
+        <li>
+          <app-icon name="pin" [size]="20" />
+          <span><small>მისამართი</small>{{ contact.address ?? contact.city }}</span>
+        </li>
+      }
+      @if (contact.hours) {
+        <li>
+          <app-icon name="clock" [size]="20" />
+          <span><small>სამუშაო საათები</small>{{ contact.hours }}</span>
+        </li>
+      }
+    </ul>
+    <a routerLink="/contact" class="btn btn--light">დაგვიკავშირდით</a>
+  </div>
+</section>

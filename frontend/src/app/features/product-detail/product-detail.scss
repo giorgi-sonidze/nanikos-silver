@@ -1,0 +1,255 @@
+@use 'mixins' as *;
+
+.page {
+  padding-block: var(--space-5) var(--section-y);
+
+  @include mq(lg) {
+    padding-top: var(--space-6);
+  }
+}
+
+.crumbs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-bottom: var(--space-5);
+  font-size: var(--fs-xs);
+  color: var(--ink-muted);
+
+  a:hover {
+    color: var(--rose-accent);
+  }
+
+  a:last-child {
+    color: var(--charcoal);
+  }
+}
+
+.layout {
+  display: grid;
+  gap: var(--space-6);
+
+  @include mq(md) {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: var(--space-7);
+  }
+
+  @include mq(lg) {
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+    gap: clamp(3rem, 6vw, 6rem);
+  }
+}
+
+/* ---------- Gallery ---------- */
+.gallery {
+  min-width: 0;
+
+  @include below(md) {
+    margin-inline: calc(var(--gutter) * -1);
+  }
+
+  @include mq(md) {
+    position: sticky;
+    top: calc(var(--header-h) + var(--space-5));
+    align-self: start;
+  }
+}
+
+.main {
+  position: relative;
+  aspect-ratio: 4 / 5;
+  overflow: hidden;
+  background: var(--silver-mist);
+
+  img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    animation: fade 0.6s var(--ease);
+  }
+}
+
+.badge {
+  position: absolute;
+  top: var(--space-4);
+  left: var(--space-4);
+  padding: 4px 12px;
+  font-size: 0.7rem;
+  letter-spacing: 0.08em;
+  background: rgba(255, 255, 255, 0.92);
+}
+
+.thumbs {
+  display: flex;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+  overflow-x: auto;
+
+  @include below(md) {
+    padding-inline: var(--gutter);
+  }
+
+  button {
+    flex: 0 0 72px;
+    aspect-ratio: 4 / 5;
+    opacity: 0.6;
+    border: 1px solid transparent;
+    transition: opacity 0.25s;
+
+    &.is-active {
+      opacity: 1;
+      border-color: var(--charcoal);
+    }
+
+    img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+  }
+}
+
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+}
+
+/* ---------- Info ---------- */
+.info {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-width: 0;
+
+  @include mq(lg) {
+    padding-top: var(--space-6);
+  }
+
+  h1 {
+    font-size: clamp(2rem, 1.5rem + 2vw, 3.2rem);
+    line-height: 1.12;
+  }
+}
+
+.price {
+  font-size: 1.35rem;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+}
+
+.availability {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  font-size: var(--fs-sm);
+  color: var(--rose-deep);
+  background: var(--rose-wash);
+
+  app-icon {
+    margin-top: 3px;
+  }
+}
+
+.label {
+  margin-bottom: var(--space-2);
+  font-family: var(--font-sans);
+  font-size: var(--fs-xs);
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  color: var(--ink-muted);
+}
+
+.description {
+  padding-top: var(--space-3);
+
+  p {
+    color: var(--ink-soft);
+    white-space: pre-line;
+  }
+}
+
+.specs {
+  margin: 0;
+  border-top: 1px solid var(--line);
+
+  div {
+    display: flex;
+    justify-content: space-between;
+    gap: var(--space-4);
+    padding-block: var(--space-3);
+    font-size: var(--fs-sm);
+    border-bottom: 1px solid var(--line);
+  }
+
+  dt {
+    color: var(--ink-muted);
+  }
+
+  dd {
+    margin: 0;
+    text-align: right;
+  }
+}
+
+.order {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin-top: var(--space-3);
+}
+
+.order__note {
+  font-size: var(--fs-xs);
+  color: var(--ink-muted);
+}
+
+/* ---------- Skeleton ---------- */
+.sk {
+  height: 14px;
+}
+.sk--sm {
+  width: 30%;
+}
+.sk--lg {
+  width: 80%;
+  height: 44px;
+}
+.sk--md {
+  width: 25%;
+  height: 22px;
+}
+.sk--block {
+  height: 160px;
+}
+
+/* ---------- Related ---------- */
+.related {
+  margin-top: var(--section-y);
+  padding-top: var(--space-7);
+  border-top: 1px solid var(--line);
+}
+
+.related__head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-4);
+  margin-bottom: var(--space-6);
+
+  h2 {
+    font-size: var(--fs-h3);
+  }
+}
+
+.related__grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-6) var(--space-3);
+
+  @include mq(lg) {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: var(--space-6) var(--space-5);
+  }
+}

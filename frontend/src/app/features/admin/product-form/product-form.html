@@ -1,0 +1,192 @@
+<header class="a-page-head">
+  <div>
+    <a routerLink="/admin/products" class="back"><app-icon name="arrowLeft" [size]="16" /> პროდუქტები</a>
+    <h1>{{ isEdit() ? 'პროდუქტის რედაქტირება' : 'ახალი პროდუქტი' }}</h1>
+  </div>
+</header>
+
+@if (loading()) {
+  <div class="a-card loading"><span class="a-spinner"></span> იტვირთება…</div>
+} @else if (loadError()) {
+  <div class="a-card">
+    <app-empty-state icon="alert" tone="error" title="ჩატვირთვა ვერ მოხერხდა" [message]="loadError()!">
+      <a routerLink="/admin/products" class="btn btn--outline btn--sm">სიაში დაბრუნება</a>
+    </app-empty-state>
+  </div>
+} @else {
+  <form [formGroup]="form" (ngSubmit)="submit()" novalidate class="layout">
+    <div class="main">
+      @if (serverError()) {
+        <p class="alert alert--error" role="alert">{{ serverError() }}</p>
+      }
+      @if (lookupsError()) {
+        <p class="alert alert--error" role="alert">კატეგორიების ჩატვირთვა ვერ მოხერხდა. განაახლეთ გვერდი.</p>
+      }
+
+      <section class="a-card">
+        <div class="a-card__head"><h2>ძირითადი ინფორმაცია</h2></div>
+        <div class="a-card__body fields">
+          <div class="field span-2">
+            <label class="field__label" for="name">დასახელება <span class="req">*</span></label>
+            <input id="name" class="input" formControlName="name" [class.is-invalid]="invalid('name')" />
+            @if (invalid('name')) {
+              <span class="field__error">
+                @if (form.controls.name.hasError('required')) {
+                  დასახელება სავალდებულოა.
+                } @else {
+                  მაქსიმუმ 255 სიმბოლო.
+                }
+              </span>
+            }
+          </div>
+
+          <div class="field">
+            <label class="field__label" for="category">კატეგორია <span class="req">*</span></label>
+            <select
+              id="category"
+              class="select"
+              formControlName="jewelery_type_id"
+              [class.is-invalid]="invalid('jewelery_type_id')"
+            >
+              <option [ngValue]="null" disabled>აირჩიეთ კატეგორია</option>
+              @for (t of lookups()?.jewelry_types ?? []; track t.id) {
+                <option [ngValue]="t.id">{{ t.name }}</option>
+              }
+            </select>
+            @if (invalid('jewelery_type_id')) {
+              <span class="field__error">აირჩიეთ კატეგორია.</span>
+            }
+            @if (lookups() && !lookups()!.jewelry_types.length) {
+              <span class="field__hint">
+                კატეგორიები არ არის — <a routerLink="/admin/categories" class="link-underline">დაამატეთ</a>
+              </span>
+            }
+          </div>
+
+          <div class="field">
+            <label class="field__label" for="price">ფასი (₾) <span class="req">*</span></label>
+            <input
+              id="price"
+              type="number"
+              inputmode="decimal"
+              min="0"
+              step="0.01"
+              class="input"
+              formControlName="price"
+              [class.is-invalid]="invalid('price')"
+            />
+            @if (invalid('price')) {
+              <span class="field__error">
+                @if (form.controls.price.hasError('required')) {
+                  ფასი სავალდებულოა.
+                } @else {
+                  შეიყვანეთ ვალიდური, არაუარყოფითი ფასი.
+                }
+              </span>
+            }
+          </div>
+
+          <div class="field span-2">
+            <label class="field__label" for="description">აღწერა</label>
+            <textarea id="description" class="textarea" formControlName="description" rows="5"></textarea>
+          </div>
+        </div>
+      </section>
+
+      <section class="a-card">
+        <div class="a-card__head"><h2>მახასიათებლები</h2></div>
+        <div class="a-card__body fields three">
+          <div class="field">
+            <label class="field__label" for="metal">მეტალი</label>
+            <select id="metal" class="select" formControlName="metal_type_id">
+              <option [ngValue]="null">— არ არის მითითებული —</option>
+              @for (t of lookups()?.metal_types ?? []; track t.id) {
+                <option [ngValue]="t.id">{{ t.name }}</option>
+              }
+            </select>
+          </div>
+          <div class="field">
+            <label class="field__label" for="purity">სინჯი</label>
+            <select id="purity" class="select" formControlName="purity_id">
+              <option [ngValue]="null">— არ არის მითითებული —</option>
+              @for (t of lookups()?.purity_types ?? []; track t.id) {
+                <option [ngValue]="t.id">{{ t.name }}</option>
+              }
+            </select>
+          </div>
+          <div class="field">
+            <label class="field__label" for="gender">ვისთვის</label>
+            <select id="gender" class="select" formControlName="gender_id">
+              <option [ngValue]="null">— არ არის მითითებული —</option>
+              @for (t of lookups()?.gender_types ?? []; track t.id) {
+                <option [ngValue]="t.id">{{ t.name }}</option>
+              }
+            </select>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <aside class="side">
+      <section class="a-card">
+        <div class="a-card__head"><h2>ფოტო</h2></div>
+        <div class="a-card__body">
+          <label
+            class="drop"
+            [class.is-drag]="dragging()"
+            [class.has-image]="currentImage()"
+            (dragover)="onDragOver($event)"
+            (dragleave)="dragging.set(false)"
+            (drop)="onDrop($event)"
+          >
+            @if (currentImage(); as src) {
+              <img [src]="src" alt="პროდუქტის ფოტო" />
+              <span class="drop__change"><app-icon name="upload" [size]="16" /> ფოტოს შეცვლა</span>
+            } @else {
+              <app-icon name="image" [size]="30" />
+              <span class="drop__title">აირჩიეთ ან ჩააგდეთ ფოტო</span>
+              <span class="field__hint">JPG, PNG ან WEBP · მაქს. 5 MB</span>
+            }
+            <input type="file" accept="image/jpeg,image/png,image/webp" (change)="onFileInput($event)" class="visually-hidden" />
+          </label>
+          @if (fileError()) {
+            <p class="field__error file-msg">{{ fileError() }}</p>
+          }
+          @if (file()) {
+            <div class="file-row">
+              <span>{{ file()!.name }}</span>
+              <button type="button" class="link-underline" (click)="clearFile()">გაუქმება</button>
+            </div>
+          }
+          @if (isEdit()) {
+            <p class="field__hint file-msg">ახალი ფოტოს ატვირთვა ჩაანაცვლებს არსებულს.</p>
+          }
+        </div>
+      </section>
+
+      <section class="a-card">
+        <div class="a-card__head"><h2>გამოჩენა</h2></div>
+        <div class="a-card__body stack">
+          <label class="checkbox">
+            <input type="checkbox" formControlName="is_featured" />
+            რჩეულ კოლექციაში ჩვენება (მთავარ გვერდზე)
+          </label>
+          <p class="alert alert--info note">
+            მარაგის (ხელმისაწვდომობის) მართვა ამ ეტაპზე ვერ ხერხდება — სერვერის API-ში ეს ველი ჯერ არ არსებობს.
+          </p>
+        </div>
+      </section>
+
+      <div class="submit">
+        <button type="submit" class="btn btn--block" [disabled]="saving()">
+          @if (saving()) {
+            <span class="a-spinner" aria-hidden="true"></span> ინახება…
+          } @else {
+            {{ isEdit() ? 'ცვლილებების შენახვა' : 'პროდუქტის დამატება' }}
+          }
+        </button>
+        <a routerLink="/admin/products" class="btn btn--outline btn--block">გაუქმება</a>
+      </div>
+    </aside>
+  </form>
+}

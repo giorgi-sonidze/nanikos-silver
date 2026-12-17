@@ -1,0 +1,95 @@
+<div class="login">
+  <aside class="visual" aria-hidden="true">
+    <img [src]="image" alt="" />
+    <div class="visual__caption">
+      <app-logo tone="light" />
+    </div>
+  </aside>
+
+  <main class="panel">
+    <div class="panel__inner">
+      <a routerLink="/" class="logo" aria-label="Naniko's Silver — საიტზე დაბრუნება"><app-logo /></a>
+
+      <div>
+        <p class="eyebrow">ადმინისტრირება</p>
+        <h1>შესვლა</h1>
+        <p class="sub">შეიყვანეთ ადმინისტრატორის მონაცემები პანელში შესასვლელად.</p>
+      </div>
+
+      @if (expired) {
+        <p class="alert alert--info" role="status">სესიის ვადა ამოიწურა. გთხოვთ, თავიდან შეხვიდეთ.</p>
+      }
+      @if (serverError()) {
+        <p class="alert alert--error" role="alert">{{ serverError() }}</p>
+      }
+      @if (mockMode) {
+        <p class="alert" role="note">სატესტო რეჟიმი: შეიყვანეთ ნებისმიერი ელფოსტა და პაროლი.</p>
+      }
+
+      <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+        <div class="field">
+          <label class="field__label" for="email">ელფოსტა <span class="req">*</span></label>
+          <input
+            id="email"
+            type="email"
+            class="input"
+            formControlName="email"
+            autocomplete="username"
+            inputmode="email"
+            [class.is-invalid]="invalid('email')"
+            [attr.aria-invalid]="invalid('email')"
+            aria-describedby="email-error"
+          />
+          @if (invalid('email')) {
+            <span id="email-error" class="field__error">
+              @if (form.controls.email.hasError('required')) {
+                ელფოსტა სავალდებულოა.
+              } @else {
+                შეიყვანეთ სწორი ელფოსტის მისამართი.
+              }
+            </span>
+          }
+        </div>
+
+        <div class="field">
+          <label class="field__label" for="password">პაროლი <span class="req">*</span></label>
+          <div class="password">
+            <input
+              id="password"
+              class="input"
+              formControlName="password"
+              autocomplete="current-password"
+              [type]="showPassword() ? 'text' : 'password'"
+              [class.is-invalid]="invalid('password')"
+              [attr.aria-invalid]="invalid('password')"
+              aria-describedby="password-error"
+            />
+            <button
+              type="button"
+              class="password__toggle"
+              (click)="showPassword.set(!showPassword())"
+              [attr.aria-label]="showPassword() ? 'პაროლის დამალვა' : 'პაროლის ჩვენება'"
+            >
+              <app-icon [name]="showPassword() ? 'eyeOff' : 'eye'" [size]="18" />
+            </button>
+          </div>
+          @if (invalid('password')) {
+            <span id="password-error" class="field__error">პაროლი სავალდებულოა.</span>
+          }
+        </div>
+
+        <button type="submit" class="btn btn--block" [disabled]="submitting()">
+          @if (submitting()) {
+            <span class="a-spinner" aria-hidden="true"></span> მიმდინარეობს…
+          } @else {
+            შესვლა
+          }
+        </button>
+      </form>
+
+      <a routerLink="/" class="back">
+        <app-icon name="arrowLeft" [size]="16" /> საიტზე დაბრუნება
+      </a>
+    </div>
+  </main>
+</div>

@@ -1,0 +1,69 @@
+<div class="announcement">
+  <p><span class="wide">ვერცხლის სამკაულები <span class="dot" aria-hidden="true">·</span> </span>შეკვეთა Instagram-ით და ტელეფონით</p>
+</div>
+
+<header class="header" [class.is-scrolled]="scrolled()" [class.is-open]="menuOpen()">
+  <div class="bar container">
+    <button
+      type="button"
+      class="icon-btn menu-btn"
+      (click)="toggleMenu()"
+      [attr.aria-expanded]="menuOpen()"
+      aria-controls="mobile-menu"
+      [attr.aria-label]="menuOpen() ? 'მენიუს დახურვა' : 'მენიუს გახსნა'"
+    >
+      <app-icon [name]="menuOpen() ? 'close' : 'menu'" [size]="24" />
+    </button>
+
+    <nav class="nav nav--desktop" aria-label="მთავარი ნავიგაცია">
+      @for (item of nav; track item.path) {
+        <a
+          [routerLink]="item.path"
+          routerLinkActive="is-active"
+          [routerLinkActiveOptions]="{ exact: !!item.exact }"
+          >{{ item.label }}</a
+        >
+      }
+    </nav>
+
+    <a routerLink="/" class="brand" aria-label="Naniko's Silver — მთავარი გვერდი">
+      <app-logo />
+    </a>
+
+    <div class="tools">
+      <a routerLink="/catalog" [queryParams]="{ focus: 'search' }" class="icon-btn" aria-label="ძიება კატალოგში">
+        <app-icon name="search" [size]="21" />
+      </a>
+      @for (s of socials; track s.id) {
+        <a class="icon-btn social" [href]="s.url" target="_blank" rel="noopener" [attr.aria-label]="s.label">
+          <app-icon [name]="s.id" [size]="20" />
+        </a>
+      }
+    </div>
+  </div>
+</header>
+
+<div id="mobile-menu" class="drawer" [class.is-open]="menuOpen()" [attr.aria-hidden]="!menuOpen()" [attr.inert]="menuOpen() ? null : ''">
+  <nav class="drawer__nav" aria-label="მობილური ნავიგაცია">
+    @for (item of nav; track item.path; let i = $index) {
+      <a
+        [routerLink]="item.path"
+        routerLinkActive="is-active"
+        [routerLinkActiveOptions]="{ exact: !!item.exact }"
+        [style.transition-delay.ms]="menuOpen() ? 80 + i * 50 : 0"
+      >
+        <span class="num">0{{ i + 1 }}</span>{{ item.label }}
+      </a>
+    }
+  </nav>
+  <div class="drawer__foot">
+    <p class="eyebrow">გამოგვყევით</p>
+    <div class="drawer__social">
+      @for (s of socials; track s.id) {
+        <a [href]="s.url" target="_blank" rel="noopener">
+          <app-icon [name]="s.id" [size]="18" /> {{ s.label }}
+        </a>
+      }
+    </div>
+  </div>
+</div>

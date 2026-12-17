@@ -1,0 +1,102 @@
+<header class="a-page-head">
+  <div>
+    <h1>კატეგორიები</h1>
+    <p>სამკაულის ტიპები, რომლებიც კატალოგში ფილტრად გამოიყენება</p>
+  </div>
+</header>
+
+<div class="layout">
+  <section class="a-card create">
+    <div class="a-card__head"><h2>ახალი კატეგორია</h2></div>
+    <form class="a-card__body" (submit)="$event.preventDefault(); create()" novalidate>
+      <div class="field">
+        <label class="field__label" for="new-cat">დასახელება <span class="req">*</span></label>
+        <input
+          id="new-cat"
+          class="input"
+          [formControl]="newName"
+          placeholder="მაგ.: ბეჭდები"
+          [class.is-invalid]="newName.invalid && newName.touched"
+        />
+        @if (newName.invalid && newName.touched) {
+          <span class="field__error">
+            @if (newName.hasError('maxlength')) {
+              მაქსიმუმ 100 სიმბოლო.
+            } @else {
+              დასახელება სავალდებულოა.
+            }
+          </span>
+        }
+      </div>
+      <button type="submit" class="btn btn--block" [disabled]="creating()">
+        @if (creating()) {
+          <span class="a-spinner" aria-hidden="true"></span> ემატება…
+        } @else {
+          <app-icon name="plus" [size]="18" /> დამატება
+        }
+      </button>
+    </form>
+  </section>
+
+  <section class="a-card">
+    <div class="a-card__head">
+      <h2>ყველა კატეგორია</h2>
+      <span class="a-pill">{{ categories().length }}</span>
+    </div>
+
+    @if (loading()) {
+      <div class="loading"><span class="a-spinner"></span> იტვირთება…</div>
+    } @else if (error()) {
+      <app-empty-state icon="alert" tone="error" title="ჩატვირთვა ვერ მოხერხდა" [message]="error()!">
+        <button type="button" class="btn btn--outline btn--sm" (click)="load()">თავიდან ცდა</button>
+      </app-empty-state>
+    } @else if (categories().length === 0) {
+      <app-empty-state icon="sparkle" title="კატეგორიები ჯერ არ არის" message="დაამატეთ პირველი კატეგორია მარცხენა ფორმით." />
+    } @else {
+      <ul class="list">
+        @for (c of categories(); track c.id) {
+          <li [class.is-busy]="busyId() === c.id">
+            @if (editingId() === c.id) {
+              <form class="edit" (submit)="$event.preventDefault(); saveEdit(c)" novalidate>
+                <label class="visually-hidden" [for]="'edit-' + c.id">დასახელება</label>
+                <input
+                  [id]="'edit-' + c.id"
+                  class="input"
+                  [formControl]="editName"
+                  [class.is-invalid]="editName.invalid"
+                  (keydown.escape)="cancelEdit()"
+                />
+                <div class="edit__actions">
+                  <button type="submit" class="btn btn--sm" [disabled]="busyId() === c.id">შენახვა</button>
+                  <button type="button" class="btn btn--outline btn--sm" (click)="cancelEdit()">გაუქმება</button>
+                </div>
+                @if (editName.invalid) {
+                  <span class="field__error">დასახელება სავალდებულოა (მაქს. 100 სიმბოლო).</span>
+                }
+              </form>
+            } @else {
+              <div class="info">
+                <span class="name">{{ c.name }}</span>
+                <a class="count" routerLink="/admin/products">{{ counts().get(c.id) ?? 0 }} პროდუქტი</a>
+              </div>
+              <div class="actions">
+                <button type="button" class="a-icon-btn" (click)="startEdit(c)" aria-label="რედაქტირება">
+                  <app-icon name="edit" [size]="16" />
+                </button>
+                <button
+                  type="button"
+                  class="a-icon-btn a-icon-btn--danger"
+                  (click)="remove(c)"
+                  [disabled]="busyId() === c.id"
+                  aria-label="წაშლა"
+                >
+                  <app-icon name="trash" [size]="16" />
+                </button>
+              </div>
+            }
+          </li>
+        }
+      </ul>
+    }
+  </section>
+</div>

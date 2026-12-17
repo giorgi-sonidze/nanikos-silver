@@ -1,0 +1,86 @@
+<section class="intro">
+  <div class="container intro__inner">
+    <div class="intro__copy">
+      <p class="eyebrow">კონტაქტი</p>
+      <h1>მოხარული ვიქნებით <em>შენი მოსმენით</em></h1>
+      <p class="lead">
+        გაქვს კითხვა სამკაულზე, ზომაზე ან შეკვეთაზე? მოგვწერე ნებისმიერ არხზე და მალევე გიპასუხებთ.
+      </p>
+
+      <ul class="details">
+        @if (contact.phone) {
+          <li>
+            <app-icon name="phone" [size]="20" />
+            <div>
+              <small>ტელეფონი</small>
+              @if (contact.phoneHref) {
+                <a [href]="contact.phoneHref">{{ contact.phone }}</a>
+              } @else {
+                <span>{{ contact.phone }}</span>
+              }
+            </div>
+          </li>
+        }
+        @if (contact.email) {
+          <li>
+            <app-icon name="mail" [size]="20" />
+            <div>
+              <small>ელფოსტა</small>
+              <a [href]="'mailto:' + contact.email">{{ contact.email }}</a>
+            </div>
+          </li>
+        }
+        @if (contact.address || contact.city) {
+          <li>
+            <app-icon name="pin" [size]="20" />
+            <div>
+              <small>მისამართი</small>
+              <span>{{ contact.address ?? contact.city }}</span>
+            </div>
+          </li>
+        }
+        @if (contact.hours) {
+          <li>
+            <app-icon name="clock" [size]="20" />
+            <div>
+              <small>სამუშაო საათები</small>
+              <span>{{ contact.hours }}</span>
+            </div>
+          </li>
+        }
+      </ul>
+
+      <div class="socials">
+        @for (s of socials; track s.id) {
+          <a [href]="s.url" target="_blank" rel="noopener" class="btn" [class.btn--outline]="!$first">
+            <app-icon [name]="s.id" [size]="18" />
+            {{ s.label }}
+          </a>
+        }
+      </div>
+    </div>
+
+    <figure class="intro__media">
+      <img [src]="image" alt="ვარდისფერი ქვებით საყურეები" fetchpriority="high" />
+    </figure>
+  </div>
+</section>
+
+<section class="how section">
+  <div class="container">
+    <p class="eyebrow center">როგორ შევუკვეთო</p>
+    <h2 class="center">სამი მარტივი ნაბიჯი</h2>
+    <ol>
+      @for (s of steps; track s.title; let i = $index) {
+        <li>
+          <span class="num">0{{ i + 1 }}</span>
+          <h3>{{ s.title }}</h3>
+          <p>{{ s.text }}</p>
+        </li>
+      }
+    </ol>
+    <div class="center">
+      <a routerLink="/catalog" class="btn btn--outline">კატალოგის ნახვა</a>
+    </div>
+  </div>
+</section>

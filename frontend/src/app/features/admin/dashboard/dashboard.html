@@ -1,0 +1,94 @@
+<header class="a-page-head">
+  <div>
+    <h1>მთავარი პანელი</h1>
+    <p>მაღაზიის მიმოხილვა და სწრაფი მოქმედებები</p>
+  </div>
+  <a routerLink="/admin/products/new" class="btn">
+    <app-icon name="plus" [size]="18" /> ახალი პროდუქტი
+  </a>
+</header>
+
+@if (error()) {
+  <div class="alert alert--error error" role="alert">
+    {{ error() }}
+    <button type="button" class="btn btn--outline btn--sm" (click)="load()">თავიდან ცდა</button>
+  </div>
+}
+
+<section class="stats" aria-label="სტატისტიკა">
+  @for (s of stats(); track s.label) {
+    <a class="stat a-card" [routerLink]="s.link">
+      <span class="stat__label">{{ s.label }}</span>
+      @if (loading()) {
+        <span class="stat__value skeleton sk"></span>
+      } @else {
+        <span class="stat__value">{{ s.value }}</span>
+      }
+    </a>
+  }
+</section>
+
+<div class="cols">
+  <section class="a-card recent">
+    <div class="a-card__head">
+      <h2>ბოლოს დამატებული</h2>
+      <a routerLink="/admin/products" class="link-underline">ყველა</a>
+    </div>
+    @if (loading()) {
+      <div class="a-card__body"><div class="skeleton sk-block"></div></div>
+    } @else if (recent().length === 0) {
+      <div class="a-card__body empty">
+        პროდუქტები ჯერ არ დამატებულა.
+        <a routerLink="/admin/products/new" class="link-underline">დაამატეთ პირველი</a>
+      </div>
+    } @else {
+      <ul class="recent__list">
+        @for (p of recent(); track p.id) {
+          <li>
+            <img class="a-thumb" [src]="p.imageUrl ?? fallback" [alt]="p.name" loading="lazy" />
+            <div class="recent__info">
+              <a [routerLink]="['/admin/products', p.id, 'edit']" class="recent__name">{{ p.name }}</a>
+              <span class="recent__meta">{{ p.categoryName ?? '—' }} · {{ p.createdAt | date: 'dd.MM.yyyy' }}</span>
+            </div>
+            <span class="recent__price">{{ p.price | gel }}</span>
+          </li>
+        }
+      </ul>
+    }
+  </section>
+
+  <div class="side">
+    <section class="a-card">
+      <div class="a-card__head"><h2>პროდუქტები კატეგორიების მიხედვით</h2></div>
+      <div class="a-card__body">
+        @if (loading()) {
+          <div class="skeleton sk-block small"></div>
+        } @else if (distribution().length === 0) {
+          <p class="empty">კატეგორიები არ არის.</p>
+        } @else {
+          <ul class="bars">
+            @for (d of distribution(); track d.id) {
+              <li [attr.aria-label]="d.name + ': ' + d.count">
+                <div class="bars__row">
+                  <span>{{ d.name }}</span>
+                  <strong>{{ d.count }}</strong>
+                </div>
+                <div class="bars__track"><div class="bars__fill" [style.width.%]="d.pct"></div></div>
+              </li>
+            }
+          </ul>
+        }
+      </div>
+    </section>
+
+    <section class="a-card">
+      <div class="a-card__head"><h2>სწრაფი მოქმედებები</h2></div>
+      <nav class="shortcuts" aria-label="სწრაფი მოქმედებები">
+        <a routerLink="/admin/products/new"><app-icon name="plus" [size]="18" /> პროდუქტის დამატება</a>
+        <a routerLink="/admin/categories"><app-icon name="sparkle" [size]="18" /> კატეგორიების მართვა</a>
+        <a routerLink="/admin/products"><app-icon name="tag" [size]="18" /> პროდუქტების სია</a>
+        <a routerLink="/" target="_blank" rel="noopener"><app-icon name="external" [size]="18" /> საიტის ნახვა</a>
+      </nav>
+    </section>
+  </div>
+</div>

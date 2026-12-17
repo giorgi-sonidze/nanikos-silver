@@ -1,0 +1,169 @@
+<header class="a-page-head">
+  <div>
+    <h1>პროდუქტები</h1>
+    <p>სულ {{ products().length }} პროდუქტი</p>
+  </div>
+  <a routerLink="/admin/products/new" class="btn">
+    <app-icon name="plus" [size]="18" /> ახალი პროდუქტი
+  </a>
+</header>
+
+<section class="a-card">
+  <div class="filters">
+    <label class="search">
+      <span class="visually-hidden">ძიება</span>
+      <app-icon name="search" [size]="18" />
+      <input
+        type="search"
+        class="input"
+        placeholder="ძიება სახელით…"
+        [value]="search()"
+        (input)="search.set($any($event.target).value)"
+      />
+    </label>
+    <label>
+      <span class="visually-hidden">კატეგორია</span>
+      <select class="select" (change)="setCategory($any($event.target).value)">
+        <option value="">ყველა კატეგორია</option>
+        @for (c of categories(); track c.id) {
+          <option [value]="c.id">{{ c.name }}</option>
+        }
+      </select>
+    </label>
+    <label class="checkbox">
+      <input type="checkbox" [checked]="featuredOnly()" (change)="featuredOnly.set($any($event.target).checked)" />
+      მხოლოდ რჩეული
+    </label>
+  </div>
+
+  @if (loading()) {
+    <div class="loading"><span class="a-spinner"></span> იტვირთება…</div>
+  } @else if (error()) {
+    <app-empty-state icon="alert" tone="error" title="ჩატვირთვა ვერ მოხერხდა" [message]="error()!">
+      <button type="button" class="btn btn--outline btn--sm" (click)="load()">თავიდან ცდა</button>
+    </app-empty-state>
+  } @else if (products().length === 0) {
+    <app-empty-state icon="tag" title="პროდუქტები ჯერ არ არის" message="დაამატეთ პირველი სამკაული კატალოგში.">
+      <a routerLink="/admin/products/new" class="btn btn--sm">პროდუქტის დამატება</a>
+    </app-empty-state>
+  } @else if (filtered().length === 0) {
+    <app-empty-state icon="search" title="შედეგი ვერ მოიძებნა" message="შეცვალეთ ძიების პარამეტრები." />
+  } @else {
+    <!-- Desktop table -->
+    <div class="table-wrap">
+      <table class="a-table">
+        <thead>
+          <tr>
+            <th scope="col">პროდუქტი</th>
+            <th scope="col">კატეგორია</th>
+            <th scope="col">ფასი</th>
+            <th scope="col">რჩეული</th>
+            <th scope="col">დამატებულია</th>
+            <th scope="col"><span class="visually-hidden">მოქმედებები</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (p of filtered(); track p.id) {
+            <tr [class.is-busy]="busyId() === p.id">
+              <td>
+                <div class="prod">
+                  <img class="a-thumb" [src]="p.imageUrl ?? fallback" [alt]="p.name" loading="lazy" />
+                  <div>
+                    <a [routerLink]="['/admin/products', p.id, 'edit']" class="prod__name">{{ p.name }}</a>
+                    <span class="prod__meta">
+                      ID {{ p.id }}
+                      @if (!p.imageUrl) {
+                        · <span class="warn">ფოტო არ არის</span>
+                      }
+                    </span>
+                  </div>
+                </div>
+              </td>
+              <td>{{ p.categoryName ?? '—' }}</td>
+              <td class="nowrap">{{ p.price | gel }}</td>
+              <td>
+                <button
+                  type="button"
+                  class="star"
+                  [class.is-on]="p.isFeatured"
+                  [disabled]="busyId() === p.id"
+                  (click)="toggleFeatured(p)"
+                  [attr.aria-pressed]="p.isFeatured"
+                  [attr.aria-label]="p.isFeatured ? 'რჩეულებიდან მოხსნა' : 'რჩეულებში დამატება'"
+                >
+                  <app-icon name="star" [size]="18" />
+                </button>
+              </td>
+              <td class="nowrap muted">{{ p.createdAt | date: 'dd.MM.yyyy' }}</td>
+              <td>
+                <div class="actions">
+                  <a class="a-icon-btn" [routerLink]="['/product', p.id]" target="_blank" aria-label="საიტზე ნახვა">
+                    <app-icon name="external" [size]="16" />
+                  </a>
+                  <a class="a-icon-btn" [routerLink]="['/admin/products', p.id, 'edit']" aria-label="რედაქტირება">
+                    <app-icon name="edit" [size]="16" />
+                  </a>
+                  <button
+                    type="button"
+                    class="a-icon-btn a-icon-btn--danger"
+                    (click)="remove(p)"
+                    [disabled]="busyId() === p.id"
+                    aria-label="წაშლა"
+                  >
+                    <app-icon name="trash" [size]="16" />
+                  </button>
+                </div>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Mobile cards -->
+    <ul class="cards">
+      @for (p of filtered(); track p.id) {
+        <li class="m-card" [class.is-busy]="busyId() === p.id">
+          <img class="m-card__img" [src]="p.imageUrl ?? fallback" [alt]="p.name" loading="lazy" />
+          <div class="m-card__body">
+            <a [routerLink]="['/admin/products', p.id, 'edit']" class="prod__name">{{ p.name }}</a>
+            <span class="prod__meta">{{ p.categoryName ?? '—' }}</span>
+            <span class="m-card__price">{{ p.price | gel }}</span>
+            <div class="m-card__tags">
+              @if (p.isFeatured) {
+                <span class="a-pill a-pill--rose">რჩეული</span>
+              }
+              @if (!p.imageUrl) {
+                <span class="a-pill">ფოტო არ არის</span>
+              }
+            </div>
+          </div>
+          <div class="m-card__actions">
+            <button
+              type="button"
+              class="a-icon-btn star"
+              [class.is-on]="p.isFeatured"
+              [disabled]="busyId() === p.id"
+              (click)="toggleFeatured(p)"
+              [attr.aria-label]="p.isFeatured ? 'რჩეულებიდან მოხსნა' : 'რჩეულებში დამატება'"
+            >
+              <app-icon name="star" [size]="16" />
+            </button>
+            <a class="a-icon-btn" [routerLink]="['/admin/products', p.id, 'edit']" aria-label="რედაქტირება">
+              <app-icon name="edit" [size]="16" />
+            </a>
+            <button
+              type="button"
+              class="a-icon-btn a-icon-btn--danger"
+              (click)="remove(p)"
+              [disabled]="busyId() === p.id"
+              aria-label="წაშლა"
+            >
+              <app-icon name="trash" [size]="16" />
+            </button>
+          </div>
+        </li>
+      }
+    </ul>
+  }
+</section>
