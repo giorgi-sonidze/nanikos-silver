@@ -1,0 +1,48 @@
+<div class="slider" [style.--from.%]="percent(shown().min)" [style.--to.%]="percent(shown().max)">
+  <!-- The lower thumb is raised near the end of the track, or the upper one would cover it. -->
+  <input
+    type="range"
+    aria-label="მინიმალური ფასი"
+    [class.is-raised]="percent(shown().min) > 50"
+    [min]="bounds().min"
+    [max]="bounds().max"
+    [value]="shown().min"
+    [attr.aria-valuetext]="shown().min + ' ₾'"
+    (input)="slide('min', $any($event.target))"
+    (change)="commit()"
+  />
+  <input
+    type="range"
+    aria-label="მაქსიმალური ფასი"
+    [min]="bounds().min"
+    [max]="bounds().max"
+    [value]="shown().max"
+    [attr.aria-valuetext]="shown().max + ' ₾'"
+    (input)="slide('max', $any($event.target))"
+    (change)="commit()"
+  />
+</div>
+<div class="fields">
+  <label>
+    <span>დან</span>
+    <input
+      type="number"
+      min="0"
+      inputmode="numeric"
+      [value]="draft().min"
+      (change)="type('min', $any($event.target))"
+    />
+    ₾
+  </label>
+  <label>
+    <span>მდე</span>
+    <input
+      type="number"
+      min="0"
+      inputmode="numeric"
+      [value]="draft().max"
+      (change)="type('max', $any($event.target))"
+    />
+    ₾
+  </label>
+</div>

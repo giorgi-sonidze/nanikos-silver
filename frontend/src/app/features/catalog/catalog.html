@@ -1,27 +1,29 @@
-<header class="page-head container">
-  <h1>{{ activeCategory()?.name ?? 'კატალოგი' }}</h1>
-</header>
-
 <div class="container catalog">
-  <!-- Category tabs -->
-  <nav class="tabs" aria-label="კატეგორიები">
-    <button type="button" class="tab" [class.is-active]="!categoryId()" [attr.aria-pressed]="!categoryId()" (click)="setCategory(null)">
+  <h1>კოლექცია</h1>
+
+  <nav #tabs class="tabs" aria-label="კატეგორიები">
+    <button
+      type="button"
+      class="tab"
+      [class.is-active]="!selected().category"
+      [attr.aria-pressed]="!selected().category"
+      (click)="setFilter('category', null)"
+    >
       ყველა
     </button>
-    @for (c of categories(); track c.id) {
+    @for (c of categoryGroup()?.items; track c.id) {
       <button
         type="button"
         class="tab"
-        [class.is-active]="categoryId() === c.id"
-        [attr.aria-pressed]="categoryId() === c.id"
-        (click)="setCategory(c.id)"
+        [class.is-active]="selected().category === c.id"
+        [attr.aria-pressed]="selected().category === c.id"
+        (click)="setFilter('category', c.id)"
       >
         {{ c.name }}
       </button>
     }
   </nav>
 
-  <!-- Toolbar -->
   <div class="toolbar">
     <label class="search">
       <span class="visually-hidden">ძიება</span>
@@ -29,7 +31,7 @@
       <input
         #searchInput
         type="search"
-        placeholder="მოძებნე სამკაული…"
+        placeholder="მოძებნე სამკაული..."
         autocomplete="off"
         enterkeyhint="search"
         [value]="searchDraft()"
@@ -42,46 +44,40 @@
       }
     </label>
 
-    <div class="toolbar__actions">
-      @if (priceBounds()) {
-        <button
-          type="button"
-          class="filter-btn"
-          (click)="filtersOpen.set(true)"
-          aria-controls="filters-panel"
-          [attr.aria-expanded]="filtersOpen()"
-        >
-          <app-icon name="filter" [size]="18" />
-          ფილტრები
-          @if (activeChips().length) {
-            <span class="filter-btn__count">{{ activeChips().length }}</span>
-          }
-        </button>
+    <button
+      type="button"
+      class="control filter-btn"
+      aria-haspopup="dialog"
+      [disabled]="!products().length"
+      (click)="openFilters()"
+    >
+      <app-icon name="sliders" [size]="20" />
+      ფილტრი
+      @if (chips().length) {
+        <span class="filter-btn__count">{{ chips().length }}</span>
       }
-      <label class="sort">
-        <span class="visually-hidden">დალაგება</span>
-        <select class="select" [value]="sort()" (change)="setSort($any($event.target).value)">
-          @for (o of sortOptions; track o.value) {
-            <option [value]="o.value" [selected]="o.value === sort()">{{ o.label }}</option>
-          }
-        </select>
-      </label>
-    </div>
+    </button>
+
+    <label class="control sort">
+      <span class="visually-hidden">დალაგება</span>
+      <select [value]="sort()" (change)="setSort($any($event.target).value)">
+        @for (o of sortOptions; track o.value) {
+          <option [value]="o.value" [selected]="o.value === sort()">{{ o.label }}</option>
+        }
+      </select>
+      <app-icon name="chevronDown" [size]="16" />
+    </label>
   </div>
 
-  <!-- Status line -->
-  <div class="status" aria-live="polite">
-    @if (!loading() && !error()) {
-      <p>
-        ნაპოვნია <strong>{{ results().length }}</strong> სამკაული
-        @if (query()) {
-          <span> — „{{ query() }}“</span>
-        }
-      </p>
-    }
-    @if (activeChips().length) {
-      <ul class="chips">
-        @for (chip of activeChips(); track chip.key) {
+  <div class="status">
+    <p aria-live="polite">
+      @if (!loading() && !error()) {
+        ნაპოვნია <span class="status__count">{{ results().length }}</span> სამკაული
+      }
+    </p>
+    @if (chips().length) {
+      <ul class="chips" aria-label="არჩეული ფილტრები">
+        @for (chip of chips(); track chip.key) {
           <li>
             <button type="button" (click)="removeChip(chip.key)" [attr.aria-label]="chip.label + ' — ფილტრის მოხსნა'">
               {{ chip.label }} <app-icon name="close" [size]="13" />
@@ -112,7 +108,7 @@
     <app-empty-state
       icon="search"
       title="სამკაული ვერ მოიძებნა"
-      message="სცადეთ სხვა საძიებო სიტყვა ან მოხსენით ფილტრები."
+      message="სცადე სხვა საძიებო სიტყვა ან შეცვალე ფილტრები."
     >
       <button type="button" class="btn btn--outline btn--sm" (click)="clearAll()">ფილტრების გასუფთავება</button>
     </app-empty-state>
@@ -132,85 +128,72 @@
   }
 </div>
 
-<!-- Filters drawer -->
-<div class="scrim" [class.is-open]="filtersOpen()" (click)="filtersOpen.set(false)" aria-hidden="true"></div>
-<aside
-  id="filters-panel"
+<!-- Filters: side drawer, or a bottom sheet on phones -->
+<dialog
+  #filters
   class="panel"
-  [class.is-open]="filtersOpen()"
-  aria-label="ფილტრები"
-  [attr.inert]="filtersOpen() ? null : ''"
+  aria-labelledby="filters-title"
+  (click)="onDialogClick($event)"
+  (close)="unlockScroll()"
 >
-  <div class="panel__head">
-    <h2>ფილტრები</h2>
-    <button type="button" class="panel__close" (click)="filtersOpen.set(false)" aria-label="დახურვა">
-      <app-icon name="close" [size]="22" />
-    </button>
-  </div>
+  <div class="panel__inner">
+    <header class="panel__head">
+      <h2 id="filters-title">ფილტრი</h2>
+      <button type="button" class="panel__close" (click)="closeFilters()" aria-label="დახურვა">
+        <app-icon name="close" [size]="22" />
+      </button>
+    </header>
 
-  <div class="panel__body">
-    @if (priceBounds(); as bounds) {
-      <fieldset class="group">
-        <legend>ფასი (₾)</legend>
-        <div class="price-range">
-          <label class="field">
-            <span class="field__label">დან</span>
-            <input
-              type="number"
-              class="input"
-              min="0"
-              inputmode="decimal"
-              [placeholder]="bounds.min"
-              [value]="minPrice() ?? ''"
-              (input)="onPrice('min', $any($event.target).value)"
-            />
-          </label>
-          <label class="field">
-            <span class="field__label">მდე</span>
-            <input
-              type="number"
-              class="input"
-              min="0"
-              inputmode="decimal"
-              [placeholder]="bounds.max"
-              [value]="maxPrice() ?? ''"
-              (input)="onPrice('max', $any($event.target).value)"
-            />
-          </label>
-        </div>
-      </fieldset>
-    }
-    @for (group of filterGroups(); track group.key) {
-      <fieldset class="group">
-        <legend>{{ group.label }}</legend>
+    <div class="panel__body">
+      @if (categoryGroup(); as group) {
+        <ng-container [ngTemplateOutlet]="options" [ngTemplateOutletContext]="{ $implicit: group }" />
+      }
+      @if (priceBounds(); as bounds) {
+        <fieldset class="group">
+          <legend>ფასი</legend>
+          <app-price-range [bounds]="bounds" [value]="price()" (changed)="setPrice($event)" />
+        </fieldset>
+      }
+      @for (group of otherGroups(); track group.key) {
+        <ng-container [ngTemplateOutlet]="options" [ngTemplateOutletContext]="{ $implicit: group }" />
+      }
+    </div>
+
+    <footer class="panel__foot">
+      <button type="button" class="panel__clear" [disabled]="!chips().length" (click)="clearFilters()">
+        ფილტრების გასუფთავება
+      </button>
+      <button type="button" class="btn" (click)="closeFilters()">
+        შედეგების ჩვენება ({{ results().length }})
+      </button>
+    </footer>
+  </div>
+</dialog>
+
+<ng-template #options let-group>
+  <fieldset class="group">
+    <legend>{{ group.label }}</legend>
+    <div class="options">
+      <label class="option">
+        <input
+          type="radio"
+          [name]="group.key"
+          [checked]="filterValue(group) === null"
+          (change)="setFilter(group.key, null)"
+        />
+        ყველა
+      </label>
+      @for (item of group.items; track item.id) {
         <label class="option">
           <input
             type="radio"
             [name]="group.key"
-            [checked]="filterValue(group.key) === null"
-            (change)="setFilter(group.key, null)"
+            [checked]="filterValue(group) === item.id"
+            (change)="setFilter(group.key, item.id)"
           />
-          <span>ყველა</span>
+          {{ item.name }}
         </label>
-        @for (item of group.items; track item.id) {
-          <label class="option">
-            <input
-              type="radio"
-              [name]="group.key"
-              [checked]="filterValue(group.key) === item.id"
-              (change)="setFilter(group.key, item.id)"
-            />
-            <span>{{ item.name }}</span>
-          </label>
-        }
-      </fieldset>
-    }
-  </div>
-
-  <div class="panel__foot">
-    <button type="button" class="btn btn--outline" (click)="clearAll()">გასუფთავება</button>
-    <button type="button" class="btn" (click)="filtersOpen.set(false)">
-      ნახვა ({{ results().length }})
-    </button>
-  </div>
-</aside>
+      }
+    </div>
+  </fieldset>
+</ng-template>

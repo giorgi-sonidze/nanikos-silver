@@ -1,7 +1,10 @@
+import { DOCUMENT, NgTemplateOutlet } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
+  DestroyRef,
   ElementRef,
+  afterRenderEffect,
   computed,
   effect,
   inject,
@@ -20,24 +23,33 @@ import { EmptyState } from '../../shared/components/empty-state/empty-state';
 import { Icon } from '../../shared/components/icon/icon';
 import { ProductCard } from '../../shared/components/product-card/product-card';
 import { ProductSkeleton } from '../../shared/components/product-skeleton/product-skeleton';
+import { PriceRange, PriceSelection } from './price-range/price-range';
 
-type SortKey = 'newest' | 'price-asc' | 'price-desc' | 'name';
-type FilterKey = 'metal' | 'purity' | 'gender';
-type PriceKey = 'min' | 'max';
+type SortKey = 'recommended' | 'newest' | 'price-asc' | 'price-desc';
+type FilterKey = 'category' | 'gender' | 'metal' | 'purity';
+
+interface FilterGroup {
+  key: FilterKey;
+  label: string;
+  items: LookupItem[];
+}
 
 const PAGE_SIZE = 12;
 
 const SORT_OPTIONS: { value: SortKey; label: string }[] = [
-  { value: 'newest', label: 'უახლესი' },
-  { value: 'price-asc', label: 'ფასი: ზრდადობით' },
-  { value: 'price-desc', label: 'ფასი: კლებადობით' },
-  { value: 'name', label: 'სახელი: ა–ჰ' },
+  { value: 'recommended', label: 'რეკომენდებული' },
+  { value: 'newest', label: 'ჯერ ახალი' },
+  { value: 'price-asc', label: 'ფასი: დაბლიდან მაღლა' },
+  { value: 'price-desc', label: 'ფასი: მაღლიდან დაბლა' },
 ];
 
 const toId = (v: string | null): number | null => {
   const n = Number(v);
   return v && Number.isInteger(n) && n > 0 ? n : null;
 };
+
+const byNewest = (a: Product, b: Product): number =>
+  b.createdAt.getTime() - a.createdAt.getTime() || b.id - a.id;
 
 /** Whole or decimal amounts of 0 and up; anything else means "no limit". */
 const toPrice = (v: string | null): number | null => {
@@ -47,18 +59,20 @@ const toPrice = (v: string | null): number | null => {
 
 @Component({
   selector: 'app-catalog-page',
-  imports: [ProductCard, ProductSkeleton, EmptyState, Icon],
+  imports: [NgTemplateOutlet, ProductCard, ProductSkeleton, EmptyState, Icon, PriceRange],
   templateUrl: './catalog.html',
   styleUrl: './catalog.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { '(document:keydown.escape)': 'filtersOpen.set(false)' },
 })
 export class CatalogPage {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly productsApi = inject(ProductsService);
   private readonly lookupsApi = inject(LookupsService);
+  private readonly body = inject(DOCUMENT).body;
   private readonly searchInput = viewChild<ElementRef<HTMLInputElement>>('searchInput');
+  private readonly tabs = viewChild.required<ElementRef<HTMLElement>>('tabs');
+  private readonly filters = viewChild.required<ElementRef<HTMLDialogElement>>('filters');
 
   protected readonly sortOptions = SORT_OPTIONS;
   protected readonly skeletons = Array.from({ length: 8 }, (_, i) => i);
@@ -68,15 +82,19 @@ export class CatalogPage {
   });
 
   // ---- URL state ----
-  protected readonly categoryId = computed(() => toId(this.params().get('category')));
-  protected readonly metalId = computed(() => toId(this.params().get('metal')));
-  protected readonly purityId = computed(() => toId(this.params().get('purity')));
-  protected readonly genderId = computed(() => toId(this.params().get('gender')));
-  protected readonly minPrice = computed(() => toPrice(this.params().get('min')));
-  protected readonly maxPrice = computed(() => toPrice(this.params().get('max')));
+  protected readonly selected = computed<Record<FilterKey, number | null>>(() => ({
+    category: toId(this.params().get('category')),
+    gender: toId(this.params().get('gender')),
+    metal: toId(this.params().get('metal')),
+    purity: toId(this.params().get('purity')),
+  }));
+  protected readonly price = computed<PriceSelection>(() => ({
+    min: toPrice(this.params().get('min')),
+    max: toPrice(this.params().get('max')),
+  }));
   protected readonly sort = computed<SortKey>(() => {
     const s = this.params().get('sort') as SortKey | null;
-    return SORT_OPTIONS.some((o) => o.value === s) ? s! : 'newest';
+    return SORT_OPTIONS.some((o) => o.value === s) ? s! : 'recommended';
   });
   protected readonly query = computed(() => (this.params().get('q') ?? '').trim());
 
@@ -86,28 +104,30 @@ export class CatalogPage {
   protected readonly loading = signal(true);
   protected readonly error = signal(false);
   protected readonly visible = signal(PAGE_SIZE);
-  protected readonly filtersOpen = signal(false);
   protected readonly searchDraft = signal(this.route.snapshot.queryParamMap.get('q') ?? '');
 
   private searchTimer?: ReturnType<typeof setTimeout>;
-  private priceTimer?: ReturnType<typeof setTimeout>;
-  /** Price edits not in the URL yet; both fields may change before the timer fires. */
-  private priceDraft: Partial<Record<PriceKey, string | null>> = {};
 
   /** Only options that lead to at least one product are offered. */
-  protected readonly categories = computed(() =>
-    this.inUse(this.lookups()?.jewelry_types, (p) => p.categoryId),
-  );
-  protected readonly filterGroups = computed(() => {
+  private readonly groups = computed<FilterGroup[]>(() => {
     const l = this.lookups();
     if (!l) return [];
-    const groups: { key: FilterKey; label: string; items: LookupItem[] }[] = [
-      { key: 'gender', label: 'ვისთვის', items: this.inUse(l.gender_types, (p) => p.genderId) },
-      { key: 'metal', label: 'მეტალი', items: this.inUse(l.metal_types, (p) => p.metalTypeId) },
-      { key: 'purity', label: 'სინჯი', items: this.inUse(l.purity_types, (p) => p.purityId) },
+    const used = (items: LookupItem[], key: (p: Product) => number | null): LookupItem[] => {
+      const ids = new Set(this.products().map(key));
+      return items.filter((i) => ids.has(i.id));
+    };
+    return [
+      { key: 'category', label: 'კატეგორია', items: used(l.jewelry_types, (p) => p.categoryId) },
+      { key: 'gender', label: 'ვისთვის', items: used(l.gender_types, (p) => p.genderId) },
+      { key: 'metal', label: 'მეტალი', items: used(l.metal_types, (p) => p.metalTypeId) },
+      { key: 'purity', label: 'სინჯი', items: used(l.purity_types, (p) => p.purityId) },
     ];
-    return groups.filter((g) => g.items.length > 1);
   });
+  protected readonly categoryGroup = computed(() => this.groups().find((g) => g.key === 'category'));
+  /** The rest of the filter panel; a group with a single option would change nothing. */
+  protected readonly otherGroups = computed(() =>
+    this.groups().filter((g) => g.key !== 'category' && g.items.length > 1),
+  );
   protected readonly priceBounds = computed(() => {
     const prices = this.products().map((p) => p.price);
     return prices.length
@@ -115,38 +135,24 @@ export class CatalogPage {
       : null;
   });
 
-  protected readonly activeCategory = computed(
-    () => this.categories().find((c) => c.id === this.categoryId()) ?? null,
-  );
-
-  protected readonly activeChips = computed(() => {
-    const l = this.lookups();
-    if (!l) return [];
+  protected readonly chips = computed(() => {
     const chips: { key: FilterKey | 'price'; label: string }[] = [];
-    const add = (key: FilterKey, id: number | null, list: { id: number; name: string }[]) => {
-      const item = id ? list.find((i) => i.id === id) : null;
-      if (item) chips.push({ key, label: item.name });
-    };
-    add('metal', this.metalId(), l.metal_types);
-    add('purity', this.purityId(), l.purity_types);
-    add('gender', this.genderId(), l.gender_types);
-    const [min, max] = [this.minPrice(), this.maxPrice()];
-    if (min !== null && max !== null) chips.push({ key: 'price', label: `${min}–${max} ₾` });
-    else if (min !== null) chips.push({ key: 'price', label: `${min} ₾-დან` });
-    else if (max !== null) chips.push({ key: 'price', label: `${max} ₾-მდე` });
+    for (const group of this.groups()) {
+      const item = group.items.find((i) => i.id === this.selected()[group.key]);
+      if (item) chips.push({ key: group.key, label: `${group.label}: ${item.name}` });
+    }
+    const { min, max } = this.price();
+    if (min !== null && max !== null) chips.push({ key: 'price', label: `ფასი: ${min}–${max} ₾` });
+    else if (min !== null) chips.push({ key: 'price', label: `ფასი: ${min} ₾-დან` });
+    else if (max !== null) chips.push({ key: 'price', label: `ფასი: ${max} ₾-მდე` });
     return chips;
   });
 
   /** The whole catalogue is loaded once; filters, search and sorting run on it here. */
   protected readonly results = computed(() => {
     const words = this.query().toLowerCase().split(/\s+/).filter(Boolean);
-    const [category, metal, purity, gender] = [
-      this.categoryId(),
-      this.metalId(),
-      this.purityId(),
-      this.genderId(),
-    ];
-    const [min, max] = [this.minPrice(), this.maxPrice()];
+    const { category, metal, purity, gender } = this.selected();
+    const { min, max } = this.price();
 
     const list = this.products().filter((p) => {
       if (category && p.categoryId !== category) return false;
@@ -166,10 +172,11 @@ export class CatalogPage {
         return list.sort((a, b) => a.price - b.price);
       case 'price-desc':
         return list.sort((a, b) => b.price - a.price);
-      case 'name':
-        return list.sort((a, b) => a.name.localeCompare(b.name, 'ka'));
+      case 'newest':
+        return list.sort(byNewest);
       default:
-        return list.sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime() || b.id - a.id);
+        // Recommended: what the shop marked as featured, then the newest.
+        return list.sort((a, b) => Number(b.isFeatured) - Number(a.isFeatured) || byNewest(a, b));
     }
   });
 
@@ -195,6 +202,17 @@ export class CatalogPage {
         });
       }
     });
+
+    // On narrow screens the category row scrolls: keep the active one in sight.
+    afterRenderEffect(() => {
+      this.selected();
+      this.groups();
+      const row = this.tabs().nativeElement;
+      const active = row.querySelector<HTMLElement>('.is-active');
+      if (active) row.scrollLeft = active.offsetLeft - (row.clientWidth - active.offsetWidth) / 2;
+    });
+
+    inject(DestroyRef).onDestroy(() => this.unlockScroll());
   }
 
   protected load(): void {
@@ -217,34 +235,55 @@ export class CatalogPage {
     });
   }
 
-  protected setCategory(id: number | null): void {
-    this.updateParams({ category: id });
+  protected filterValue(group: FilterGroup): number | null {
+    return this.selected()[group.key];
   }
 
   protected setFilter(key: FilterKey, id: number | null): void {
     this.updateParams({ [key]: id });
   }
 
-  protected onPrice(key: PriceKey, value: string): void {
-    clearTimeout(this.priceTimer);
-    this.priceDraft[key] = value || null;
-    this.priceTimer = setTimeout(() => {
-      this.updateParams(this.priceDraft);
-      this.priceDraft = {};
-    }, 400);
+  protected setPrice({ min, max }: PriceSelection): void {
+    this.updateParams({ min, max });
   }
 
   protected removeChip(key: FilterKey | 'price'): void {
-    if (key === 'price') this.updateParams({ min: null, max: null });
+    if (key === 'price') this.setPrice({ min: null, max: null });
     else this.setFilter(key, null);
   }
 
-  protected filterValue(key: FilterKey): number | null {
-    return key === 'metal' ? this.metalId() : key === 'purity' ? this.purityId() : this.genderId();
+  protected clearFilters(): void {
+    this.updateParams({
+      category: null,
+      gender: null,
+      metal: null,
+      purity: null,
+      min: null,
+      max: null,
+    });
+  }
+
+  protected openFilters(): void {
+    this.filters().nativeElement.showModal();
+    this.body.style.overflow = 'hidden';
+  }
+
+  /** Closing the native dialog also returns focus to the filter button. */
+  protected closeFilters(): void {
+    this.filters().nativeElement.close();
+  }
+
+  /** The content fills the dialog, so only backdrop clicks target the dialog itself. */
+  protected onDialogClick(event: Event): void {
+    if (event.target === event.currentTarget) this.closeFilters();
+  }
+
+  protected unlockScroll(): void {
+    this.body.style.overflow = '';
   }
 
   protected setSort(value: string): void {
-    this.updateParams({ sort: value === 'newest' ? null : value });
+    this.updateParams({ sort: value === 'recommended' ? null : value });
   }
 
   protected onSearch(value: string): void {
@@ -259,21 +298,15 @@ export class CatalogPage {
     this.updateParams({ q: null });
   }
 
+  /** Search included, so that it always leads out of an empty result. */
   protected clearAll(): void {
     this.searchDraft.set('');
+    clearTimeout(this.searchTimer);
     void this.router.navigate([], { relativeTo: this.route, queryParams: {}, replaceUrl: true });
   }
 
   protected loadMore(): void {
     this.visible.update((v) => v + PAGE_SIZE);
-  }
-
-  private inUse(
-    items: LookupItem[] | undefined,
-    key: (p: Product) => number | null,
-  ): LookupItem[] {
-    const used = new Set(this.products().map(key));
-    return (items ?? []).filter((i) => used.has(i.id));
   }
 
   private updateParams(params: Record<string, string | number | null>): void {
