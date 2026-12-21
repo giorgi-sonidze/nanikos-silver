@@ -54,7 +54,12 @@
   --ease: cubic-bezier(0.22, 0.61, 0.36, 1);
   --header-h: 60px;
 
+  // Entrance and scroll reveal
+  --reveal-time: 800ms;
+  --reveal-y: 12px;
+
   @media (min-width: 1024px) {
     --header-h: 72px;
+    --reveal-y: 18px;
   }
 }

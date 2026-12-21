@@ -21,6 +21,13 @@ $breakpoints: (
   }
 }
 
+// Movement on hover: only with a real pointer, and never when reduced motion is requested.
+@mixin hover-motion {
+  @media (hover: hover) and (prefers-reduced-motion: no-preference) {
+    @content;
+  }
+}
+
 @mixin eyebrow {
   font-family: var(--font-sans);
   font-size: var(--fs-xs);

@@ -1,6 +1,14 @@
 <!-- 1 · Hero -->
 <section class="hero container" aria-labelledby="hero-title">
-  <img class="hero__img" [src]="images.hero" alt="ქალი ვერცხლის საყურით" fetchpriority="high" />
+  <div class="hero__media" [class.is-ready]="heroReady()">
+    <img
+      [src]="images.hero"
+      alt="ქალი ვერცხლის საყურით"
+      fetchpriority="high"
+      (load)="heroReady.set(true)"
+      (error)="heroReady.set(true)"
+    />
+  </div>
   <div class="hero__copy">
     <h1 id="hero-title">ვერცხლის სამკაულები <em>ყოველი დღისთვის</em></h1>
     <p>ბეჭდები, საყურეები, ყელსაბამები და სამაჯურები ქალისა და მამაკაცისთვის.</p>
@@ -15,21 +23,23 @@
 @if (!error() && (loading() || categoryTiles().length)) {
   <section class="categories" aria-labelledby="categories-title">
     <div class="container">
-      <h2 id="categories-title">კატეგორიები</h2>
-      <div class="cat-rail">
-        @if (loading()) {
+      <h2 id="categories-title" appReveal>კატეგორიები</h2>
+      @if (loading()) {
+        <div class="cat-rail">
           @for (s of categorySkeletons; track s) {
             <div class="cat-tile" aria-hidden="true"><div class="cat-tile__media skeleton"></div></div>
           }
-        } @else {
+        </div>
+      } @else {
+        <div class="cat-rail" appReveal="children">
           @for (c of categoryTiles(); track c.id) {
             <a class="cat-tile" routerLink="/catalog" [queryParams]="{ category: c.id }">
               <span class="cat-tile__media"><img [src]="c.image" alt="" loading="lazy" /></span>
               {{ c.name }}
             </a>
           }
-        }
-      </div>
+        </div>
+      }
     </div>
   </section>
 }
@@ -37,7 +47,7 @@
 <!-- 3 · Featured products -->
 <section class="featured section" aria-labelledby="featured-title">
   <div class="container">
-    <h2 id="featured-title">რჩეული სამკაულები</h2>
+    <h2 id="featured-title" appReveal>რჩეული სამკაულები</h2>
 
     @if (loading()) {
       <div class="product-grid product-grid--fours">
@@ -59,17 +69,17 @@
     } @else {
       <div class="product-grid product-grid--fours">
         @for (p of featured(); track p.id) {
-          <app-product-card [product]="p" />
+          <app-product-card [product]="p" appReveal />
         }
       </div>
-      <a routerLink="/catalog" class="btn btn--outline featured__all">ყველა სამკაულის ნახვა</a>
+      <a routerLink="/catalog" class="btn btn--outline featured__all" appReveal>ყველა სამკაულის ნახვა</a>
     }
   </div>
 </section>
 
 <!-- 4 · Advantages -->
 <section class="advantages" aria-label="უპირატესობები">
-  <ul class="container">
+  <ul class="container" appReveal="children">
     @for (a of advantages; track a.title) {
       <li>
         <app-icon [name]="a.icon" [size]="24" />
@@ -84,8 +94,10 @@
 
 <!-- 5 · About -->
 <section class="story section container" aria-labelledby="story-title">
-  <img [src]="images.story" alt="ხელები დახვეწილი სამკაულებით" loading="lazy" />
-  <div class="story__copy">
+  <div class="story__media" appReveal>
+    <img [src]="images.story" alt="ხელები დახვეწილი სამკაულებით" loading="lazy" />
+  </div>
+  <div class="story__copy" appReveal="children">
     <h2 id="story-title">დახვეწილი დეტალები, <em>რომლებიც შენთან რჩება</em></h2>
     <p>
       Naniko's Silver გთავაზობს თანამედროვე ვერცხლის სამკაულებს, რომლებიც ადვილად ერგება ყოველდღიურ სტილს და საჩუქრადაც
@@ -100,7 +112,7 @@
 <!-- 6 · Instagram -->
 @if (instagram) {
   <section class="insta container" aria-labelledby="insta-title">
-    <div class="insta__head">
+    <div class="insta__head" appReveal>
       <h2 id="insta-title">Instagram</h2>
       <a [href]="instagram.url" target="_blank" rel="noopener" class="link-underline">
         <app-icon name="instagram" [size]="18" /> {{ instagram.handle }}
@@ -114,6 +126,7 @@
       rel="noopener"
       aria-hidden="true"
       tabindex="-1"
+      appReveal="children"
     >
       @for (src of images.instagram; track src) {
         <img [src]="src" alt="" loading="lazy" />

@@ -34,12 +34,28 @@ import { Icon } from '../icon/icon';
       color: var(--charcoal);
       transition: color 0.25s var(--ease);
     }
-    button:hover,
-    .is-saved {
-      color: var(--rose-accent);
+    app-icon {
+      transition: transform 0.3s var(--ease);
     }
     .is-saved {
+      color: var(--rose-accent);
       --icon-fill: currentColor;
+    }
+    /* Touch screens keep :hover after a tap, which would leave a removed heart pink. */
+    @media (hover: hover) {
+      button:hover {
+        color: var(--rose-accent);
+      }
+    }
+    @media (hover: hover) and (prefers-reduced-motion: no-preference) {
+      button:hover app-icon {
+        transform: scale(1.1);
+      }
+    }
+    @media (prefers-reduced-motion: no-preference) {
+      button:active app-icon {
+        transform: scale(0.88);
+      }
     }
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,

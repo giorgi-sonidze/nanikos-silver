@@ -12,7 +12,10 @@
   backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
   border-bottom: 1px solid transparent;
-  transition: border-color 0.3s var(--ease), background-color 0.3s var(--ease);
+  transition:
+    border-color 0.35s var(--ease),
+    background-color 0.35s var(--ease),
+    transform 0.35s var(--ease);
 
   &.is-scrolled {
     border-bottom-color: var(--line);
@@ -21,6 +24,24 @@
   &.is-open {
     background: var(--ivory);
   }
+
+  // Compact on scroll: the header slides up by --shrink and its content moves half of that
+  // back, which keeps it centred. The height in the layout never changes, so nothing jumps.
+  @include mq(lg) {
+    --shrink: 12px;
+
+    &.is-scrolled {
+      transform: translateY(calc(var(--shrink) * -1));
+
+      .bar {
+        transform: translateY(calc(var(--shrink) / 2));
+      }
+
+      .brand {
+        transform: scale(0.92);
+      }
+    }
+  }
 }
 
 .bar {
@@ -28,6 +49,7 @@
   grid-template-columns: 1fr auto 1fr;
   align-items: center;
   height: var(--header-h);
+  transition: transform 0.35s var(--ease);
 }
 
 .icon-btn {
@@ -39,8 +61,18 @@
   color: var(--charcoal);
   transition: color 0.25s var(--ease);
 
+  app-icon {
+    transition: transform 0.3s var(--ease);
+  }
+
   &:hover {
     color: var(--rose-accent);
+  }
+
+  @include hover-motion {
+    &:hover app-icon {
+      transform: scale(1.08);
+    }
   }
 }
 
@@ -56,6 +88,7 @@
 .brand {
   display: block;
   width: clamp(116px, 34vw, 150px);
+  transition: transform 0.35s var(--ease);
 
   @include mq(lg) {
     width: 168px;

@@ -1,0 +1,46 @@
+@use 'mixins' as *;
+
+/* ---------- Entrance and scroll reveal ---------- */
+// Used by the Reveal directive (shared/directives/reveal.ts) and the home page hero.
+// There is no end frame: elements settle into their own styles and keep no transform.
+@keyframes reveal-in {
+  from {
+    opacity: 0;
+    transform: translateY(var(--reveal-y));
+  }
+}
+
+// The animation waits on its first frame until the directive adds .is-revealed.
+@media screen {
+  .reveal,
+  .reveal-children > * {
+    animation: reveal-in var(--reveal-time) var(--ease) var(--reveal-delay, 0ms) backwards paused;
+  }
+
+  .is-revealed.reveal,
+  .is-revealed.reveal-children > * {
+    animation-play-state: running;
+  }
+
+  @for $i from 2 through 6 {
+    .reveal-children > :nth-child(#{$i}) {
+      animation-delay: calc(var(--reveal-delay, 0ms) + #{($i - 1) * 80ms});
+    }
+  }
+
+  .reveal-children > :nth-child(n + 7) {
+    animation-delay: calc(var(--reveal-delay, 0ms) + 480ms);
+  }
+}
+
+/* ---------- Icon microinteractions ---------- */
+app-icon[name='arrow'] {
+  transition: transform 0.35s var(--ease);
+}
+
+@include hover-motion {
+  .btn:hover app-icon[name='arrow'],
+  .link-underline:hover app-icon[name='arrow'] {
+    transform: translateX(3px);
+  }
+}

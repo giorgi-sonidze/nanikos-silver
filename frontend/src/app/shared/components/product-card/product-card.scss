@@ -1,3 +1,5 @@
+@use 'mixins' as *;
+
 :host {
   position: relative;
   display: block;
@@ -57,16 +59,23 @@
     inset: 5px;
     background: rgba(255, 255, 255, 0.88);
     border-radius: 50%;
+    transition: background-color 0.3s var(--ease);
   }
 }
 
 @media (hover: hover) {
-  .card:hover {
-    .media img {
-      transform: scale(1.03);
-    }
-    .name {
-      color: var(--rose-accent);
-    }
+  .card:hover .name {
+    color: var(--rose-accent);
+  }
+
+  .save:hover::before {
+    background: var(--white);
+  }
+}
+
+// On the host, so the photo stays still when the pointer moves onto the heart.
+@include hover-motion {
+  :host(:hover) .media img {
+    transform: scale(1.03);
   }
 }

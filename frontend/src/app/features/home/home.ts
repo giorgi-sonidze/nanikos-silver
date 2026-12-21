@@ -11,6 +11,7 @@ import { EmptyState } from '../../shared/components/empty-state/empty-state';
 import { Icon, IconName } from '../../shared/components/icon/icon';
 import { ProductCard } from '../../shared/components/product-card/product-card';
 import { ProductSkeleton } from '../../shared/components/product-skeleton/product-skeleton';
+import { Reveal } from '../../shared/directives/reveal';
 
 interface CategoryTile {
   id: number;
@@ -20,7 +21,7 @@ interface CategoryTile {
 
 @Component({
   selector: 'app-home-page',
-  imports: [RouterLink, ProductCard, ProductSkeleton, EmptyState, Icon],
+  imports: [RouterLink, ProductCard, ProductSkeleton, EmptyState, Icon, Reveal],
   templateUrl: './home.html',
   styleUrl: './home.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -52,6 +53,8 @@ export class HomePage {
     },
   ];
 
+  /** The hero photo fades in once it has arrived (or failed), never half-loaded. */
+  protected readonly heroReady = signal(false);
   protected readonly loading = signal(true);
   protected readonly error = signal(false);
   private readonly products = signal<Product[]>([]);
