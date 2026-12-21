@@ -54,7 +54,12 @@
           <strong>{{ o.productName }}</strong>
           <span>{{ o.productPrice | gel }}</span>
           <span class="hint">ფასი შეკვეთის მომენტში</span>
-          @if (o.productId !== null) {
+          @if (o.productId !== null && o.productIsSold) {
+            <span class="a-pill a-pill--sold">გაყიდულია</span>
+            <a class="link-underline" [routerLink]="['/admin/products', o.productId, 'edit']">
+              პროდუქტის ნახვა <app-icon name="arrow" [size]="14" />
+            </a>
+          } @else if (o.productId !== null) {
             <a class="link-underline" [routerLink]="['/product', o.productId]" target="_blank">
               საიტზე ნახვა <app-icon name="external" [size]="14" />
             </a>

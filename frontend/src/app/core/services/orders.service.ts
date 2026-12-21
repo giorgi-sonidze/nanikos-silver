@@ -13,6 +13,7 @@ function toOrder(dto: OrderDto): Order {
     productName: dto.product_name,
     productPrice: Number(dto.product_price) || 0,
     productImageUrl: resolveMediaUrl(dto.product_image_url),
+    productIsSold: dto.product_is_sold === 1,
     customerName: dto.customer_name,
     customerPhone: dto.customer_phone,
     customerAddress: dto.customer_address,

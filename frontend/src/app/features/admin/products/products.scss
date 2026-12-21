@@ -7,8 +7,12 @@
   border-bottom: 1px solid var(--line);
 
   @include mq(md) {
-    grid-template-columns: minmax(0, 1fr) 220px auto;
+    grid-template-columns: minmax(0, 1fr) 1fr;
     align-items: center;
+  }
+
+  @include mq(xl) {
+    grid-template-columns: minmax(0, 1fr) 220px 220px auto;
   }
 }
 
@@ -61,6 +65,12 @@
   &:hover {
     color: var(--rose-accent);
   }
+}
+
+td .a-pill--sold {
+  display: flex;
+  width: fit-content;
+  margin-top: 4px;
 }
 
 .prod__meta {

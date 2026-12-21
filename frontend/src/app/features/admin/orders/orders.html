@@ -71,6 +71,8 @@
                 {{ o.productPrice | gel }}
                 @if (o.productId === null) {
                   · პროდუქტი წაშლილია
+                } @else if (o.productIsSold) {
+                  · <span class="a-pill a-pill--sold">გაყიდულია</span>
                 }
               </span>
             </div>

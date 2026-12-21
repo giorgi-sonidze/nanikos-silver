@@ -30,6 +30,14 @@
         }
       </select>
     </label>
+    <label>
+      <span class="visually-hidden">ხელმისაწვდომობა</span>
+      <select class="select" (change)="availability.set($any($event.target).value)">
+        <option value="">ყველა პროდუქტი</option>
+        <option value="available">იყიდება</option>
+        <option value="sold">გაყიდული</option>
+      </select>
+    </label>
     <label class="checkbox">
       <input type="checkbox" [checked]="featuredOnly()" (change)="featuredOnly.set($any($event.target).checked)" />
       მხოლოდ რჩეული
@@ -76,6 +84,14 @@
                         · <span class="warn">ფოტო არ არის</span>
                       }
                     </span>
+                    @if (p.isSold) {
+                      <span class="a-pill a-pill--sold">
+                        გაყიდულია
+                        @if (p.soldAt) {
+                          · {{ p.soldAt | date: 'dd.MM.yyyy' }}
+                        }
+                      </span>
+                    }
                   </div>
                 </div>
               </td>
@@ -105,6 +121,16 @@
                   </a>
                   <button
                     type="button"
+                    class="a-icon-btn"
+                    (click)="toggleSold(p)"
+                    [disabled]="busyId() === p.id"
+                    [title]="p.isSold ? 'გაყიდვაში დაბრუნება' : 'გაყიდულად მონიშვნა'"
+                    [attr.aria-label]="p.isSold ? 'გაყიდვაში დაბრუნება' : 'გაყიდულად მონიშვნა'"
+                  >
+                    <app-icon [name]="p.isSold ? 'undo' : 'bag'" [size]="16" />
+                  </button>
+                  <button
+                    type="button"
                     class="a-icon-btn a-icon-btn--danger"
                     (click)="remove(p)"
                     [disabled]="busyId() === p.id"
@@ -130,6 +156,9 @@
             <span class="prod__meta">{{ p.categoryName ?? '—' }}</span>
             <span class="m-card__price">{{ p.price | gel }}</span>
             <div class="m-card__tags">
+              @if (p.isSold) {
+                <span class="a-pill a-pill--sold">გაყიდულია</span>
+              }
               @if (p.isFeatured) {
                 <span class="a-pill a-pill--rose">რჩეული</span>
               }
@@ -152,6 +181,16 @@
             <a class="a-icon-btn" [routerLink]="['/admin/products', p.id, 'edit']" aria-label="რედაქტირება">
               <app-icon name="edit" [size]="16" />
             </a>
+            <button
+              type="button"
+              class="a-icon-btn"
+              (click)="toggleSold(p)"
+              [disabled]="busyId() === p.id"
+              [title]="p.isSold ? 'გაყიდვაში დაბრუნება' : 'გაყიდულად მონიშვნა'"
+              [attr.aria-label]="p.isSold ? 'გაყიდვაში დაბრუნება' : 'გაყიდულად მონიშვნა'"
+            >
+              <app-icon [name]="p.isSold ? 'undo' : 'bag'" [size]="16" />
+            </button>
             <button
               type="button"
               class="a-icon-btn a-icon-btn--danger"

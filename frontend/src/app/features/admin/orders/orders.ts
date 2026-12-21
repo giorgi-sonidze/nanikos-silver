@@ -3,7 +3,12 @@ import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@a
 import { RouterLink } from '@angular/router';
 
 import { IMAGES } from '../../../core/config/site-content';
-import { ORDER_STATUSES, Order, OrderStatus } from '../../../core/models/order.model';
+import {
+  ORDER_STATUSES,
+  Order,
+  OrderStatus,
+  statusChangeText,
+} from '../../../core/models/order.model';
 import { ConfirmService } from '../../../core/services/confirm.service';
 import { OrdersService } from '../../../core/services/orders.service';
 import { ToastService } from '../../../core/services/toast.service';
@@ -84,9 +89,16 @@ export class AdminOrdersPage {
     this.busyId.set(order.id);
     this.api.setStatus(order.id, select.value as OrderStatus).subscribe({
       next: (updated) => {
-        this.orders.update((list) => list.map((o) => (o.id === updated.id ? updated : o)));
+        // Other orders for the same product must show that it is now sold.
+        this.orders.update((list) =>
+          list.map((o) => {
+            if (o.id === updated.id) return updated;
+            if (updated.productId === null || o.productId !== updated.productId) return o;
+            return { ...o, productIsSold: updated.productIsSold };
+          }),
+        );
         this.busyId.set(null);
-        this.toast.success('შეკვეთის სტატუსი განახლდა.');
+        this.toast.success(statusChangeText(updated), 6000);
       },
       error: (err: unknown) => {
         select.value = order.status;

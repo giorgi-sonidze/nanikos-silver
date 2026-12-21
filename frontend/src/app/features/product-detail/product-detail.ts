@@ -42,6 +42,7 @@ export class ProductDetailPage {
   protected readonly related = signal<Product[]>([]);
   protected readonly loading = signal(true);
   protected readonly notFound = signal(false);
+  protected readonly sold = signal(false);
   protected readonly error = signal(false);
   protected readonly activeImage = signal(0);
   protected readonly ordering = signal(false);
@@ -77,6 +78,7 @@ export class ProductDetailPage {
     this.loading.set(true);
     this.error.set(false);
     this.notFound.set(false);
+    this.sold.set(false);
     this.activeImage.set(0);
     this.ordering.set(false);
     this.related.set([]);
@@ -98,7 +100,9 @@ export class ProductDetailPage {
         error: (err: unknown) => {
           this.product.set(null);
           this.loading.set(false);
-          if (err instanceof HttpErrorResponse && err.status === 404) this.notFound.set(true);
+          const status = err instanceof HttpErrorResponse ? err.status : 0;
+          if (status === 404) this.notFound.set(true);
+          else if (status === 410) this.sold.set(true);
           else this.error.set(true);
         },
       }),

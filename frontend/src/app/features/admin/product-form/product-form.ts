@@ -86,7 +86,7 @@ export class ProductFormPage {
   protected loadProduct(id: number): void {
     this.loading.set(true);
     this.loadError.set(null);
-    this.api.get(id).subscribe({
+    this.api.adminGet(id).subscribe({
       next: (p) => {
         this.existing.set(p);
         this.form.reset({

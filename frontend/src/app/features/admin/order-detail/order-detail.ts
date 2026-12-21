@@ -17,6 +17,7 @@ import {
   Order,
   OrderStatus,
   orderStatusLabel,
+  statusChangeText,
 } from '../../../core/models/order.model';
 import { ConfirmService } from '../../../core/services/confirm.service';
 import { OrdersService } from '../../../core/services/orders.service';
@@ -84,7 +85,7 @@ export class OrderDetailPage {
       next: (updated) => {
         this.order.set(updated);
         this.busy.set(false);
-        this.toast.success('შეკვეთის სტატუსი განახლდა.');
+        this.toast.success(statusChangeText(updated), 6000);
       },
       error: (err: unknown) => {
         this.busy.set(false);

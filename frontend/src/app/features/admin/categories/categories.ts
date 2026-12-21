@@ -56,7 +56,7 @@ export class CategoriesPage {
     forkJoin({
       categories: this.api.list(),
       // Product counts are informational only — don't fail the page without them.
-      products: this.productsApi.list().pipe(catchError(() => of([] as Product[]))),
+      products: this.productsApi.adminList().pipe(catchError(() => of([] as Product[]))),
     }).subscribe({
       next: ({ categories, products }) => {
         this.categories.set(categories);

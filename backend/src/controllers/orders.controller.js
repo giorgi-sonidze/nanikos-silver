@@ -15,6 +15,7 @@ const BASE_SELECT = `
     o.product_name,
     o.product_price,
     p.image_url AS product_image_url,
+    p.is_sold AS product_is_sold,
     o.customer_name,
     o.customer_phone,
     o.customer_address,
@@ -84,16 +85,21 @@ async function createOrder(req, res) {
     conn = await pool.getConnection();
     await conn.beginTransaction();
 
-    // The lock keeps the product from being deleted mid-order and makes simultaneous
+    // The lock keeps the product from being deleted or sold mid-order and makes simultaneous
     // identical requests queue up, so the duplicate check below cannot be raced.
     const [products] = await conn.query(
-      'SELECT id, name, price FROM products WHERE id = ? LIMIT 1 FOR UPDATE',
+      'SELECT id, name, price, is_sold FROM products WHERE id = ? LIMIT 1 FOR UPDATE',
       [order.productId]
     );
 
     if (products.length === 0) {
       await conn.rollback();
       return res.status(404).json({ message: 'პროდუქტი ვერ მოიძებნა' });
+    }
+
+    if (products[0].is_sold) {
+      await conn.rollback();
+      return res.status(409).json({ message: 'სამწუხაროდ, ეს პროდუქტი უკვე გაყიდულია.' });
     }
 
     const [duplicates] = await conn.query(
@@ -163,22 +169,70 @@ async function getOrderById(req, res) {
   }
 }
 
+// Marks the order's product as sold. Returns false when another order, or an
+// administrator, has already sold it.
+async function sellProduct(conn, productId, orderId) {
+  const [[product]] = await conn.query(
+    'SELECT is_sold, sold_order_id FROM products WHERE id = ? LIMIT 1 FOR UPDATE',
+    [productId]
+  );
+  if (product.is_sold) return product.sold_order_id === orderId;
+
+  // created_at is written back because the column updates itself on every change.
+  await conn.query(
+    `
+    UPDATE products
+    SET is_sold = 1, sold_at = NOW(), sold_order_id = ?, created_at = created_at
+    WHERE id = ?
+    `,
+    [orderId, productId]
+  );
+  return true;
+}
+
+// Sending an order sells its product in the same transaction. Moving an order back to
+// pending deliberately leaves the product sold: an administrator puts it back on sale
+// from the products page.
 async function updateOrderStatus(req, res) {
+  const { status } = req.body || {};
+  if (!ORDER_STATUSES.includes(status)) {
+    return res.status(400).json({ message: 'არასწორი სტატუსი' });
+  }
+
+  const id = parseId(req.params.id);
+  let conn;
   try {
-    const { status } = req.body || {};
-    if (!ORDER_STATUSES.includes(status)) {
-      return res.status(400).json({ message: 'არასწორი სტატუსი' });
+    conn = await pool.getConnection();
+    await conn.beginTransaction();
+
+    const [orders] = await conn.query(
+      'SELECT product_id, status FROM orders WHERE id = ? FOR UPDATE',
+      [id]
+    );
+    if (orders.length === 0) {
+      await conn.rollback();
+      return res.status(404).json({ message: 'შეკვეთა ვერ მოიძებნა' });
     }
 
-    const id = parseId(req.params.id);
-    if (id) await pool.query('UPDATE orders SET status = ? WHERE id = ?', [status, id]);
+    const { product_id: productId, status: currentStatus } = orders[0];
+    if (status !== currentStatus) {
+      if (status === 'sent' && productId && !(await sellProduct(conn, productId, id))) {
+        await conn.rollback();
+        return res.status(409).json({
+          message:
+            'ეს პროდუქტი უკვე გაყიდულია. თუ ის ისევ იყიდება, ჯერ დააბრუნეთ გაყიდვაში პროდუქტების გვერდიდან.',
+        });
+      }
+      await conn.query('UPDATE orders SET status = ? WHERE id = ?', [status, id]);
+    }
 
-    const order = id && (await findOrder(id));
-    if (!order) return res.status(404).json({ message: 'შეკვეთა ვერ მოიძებნა' });
-
-    return res.json(order);
+    await conn.commit();
+    return res.json(await findOrder(id));
   } catch (err) {
+    if (conn) await conn.rollback().catch(() => {});
     return serverError(res, err);
+  } finally {
+    if (conn) conn.release();
   }
 }
 

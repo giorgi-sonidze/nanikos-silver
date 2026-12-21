@@ -59,7 +59,7 @@ export class DashboardPage {
   protected load(): void {
     this.loading.set(true);
     this.error.set(null);
-    forkJoin({ products: this.productsApi.list(), categories: this.categoriesApi.list() }).subscribe({
+    forkJoin({ products: this.productsApi.adminList(), categories: this.categoriesApi.list() }).subscribe({
       next: ({ products, categories }) => {
         this.products.set(products);
         this.categories.set(categories);

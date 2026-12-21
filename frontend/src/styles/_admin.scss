@@ -129,6 +129,11 @@
     background: var(--rose-wash);
     color: var(--rose-deep);
   }
+
+  &--sold {
+    background: var(--charcoal);
+    color: var(--white);
+  }
 }
 
 .a-loading {

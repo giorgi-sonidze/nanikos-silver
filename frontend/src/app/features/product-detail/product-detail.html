@@ -17,6 +17,14 @@
     >
       <a routerLink="/catalog" class="btn btn--outline btn--sm">კატალოგში დაბრუნება</a>
     </app-empty-state>
+  } @else if (sold()) {
+    <app-empty-state
+      icon="bag"
+      title="სამწუხაროდ, ეს პროდუქტი უკვე გაყიდულია."
+      message="დაათვალიერეთ სხვა სამკაულები ჩვენს კატალოგში."
+    >
+      <a routerLink="/catalog" class="btn btn--outline btn--sm">კატალოგის ნახვა</a>
+    </app-empty-state>
   } @else if (error()) {
     <app-empty-state
       icon="alert"

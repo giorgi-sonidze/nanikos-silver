@@ -25,6 +25,8 @@ export interface OrderDto {
   product_name: string;
   product_price: string | number;
   product_image_url: string | null;
+  /** Null once the product has been deleted. */
+  product_is_sold: number | null;
   customer_name: string;
   customer_phone: string;
   customer_address: string;
@@ -40,6 +42,7 @@ export interface Order {
   productName: string;
   productPrice: number;
   productImageUrl: string | null;
+  productIsSold: boolean;
   customerName: string;
   /** International format, e.g. `+995599123456`. */
   customerPhone: string;
@@ -47,4 +50,12 @@ export interface Order {
   status: OrderStatus;
   createdAt: Date;
   updatedAt: Date;
+}
+
+/** Tells the administrator what a status change did to the product. */
+export function statusChangeText(order: Order): string {
+  if (!order.productIsSold) return 'შეკვეთის სტატუსი განახლდა.';
+  return order.status === 'sent'
+    ? 'შეკვეთა გაგზავნილია. პროდუქტი გაყიდულად მოინიშნა და საიტზე აღარ ჩანს.'
+    : 'სტატუსი განახლდა. პროდუქტი ისევ გაყიდულად ითვლება — გაყიდვაში მისი დაბრუნება პროდუქტების გვერდიდან შეგიძლიათ.';
 }

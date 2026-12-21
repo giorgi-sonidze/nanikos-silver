@@ -33,6 +33,8 @@ const db = {
   jewelryTypes: [...MOCK_JEWELRY_TYPES],
   products: buildMockProducts(),
   orders: [] as OrderDto[],
+  /** Product id → the order that sold it. */
+  soldBy: new Map<number, number>(),
   nextTypeId: MOCK_JEWELRY_TYPES.length + 1,
   nextProductId: 100,
   nextOrderId: 1,
@@ -78,6 +80,16 @@ function hydrate(p: ProductDto): ProductDto {
   };
 }
 
+function setSold(productId: number, sold: boolean): void {
+  const sold_at = sold ? new Date().toISOString() : null;
+  db.products = db.products.map((p) =>
+    p.id === productId ? { ...p, is_sold: sold ? 1 : 0, sold_at } : p,
+  );
+  db.orders = db.orders.map((o) =>
+    o.product_id === productId ? { ...o, product_is_sold: sold ? 1 : 0 } : o,
+  );
+}
+
 function applyForm(target: ProductDto, form: FormData): ProductDto {
   const next = { ...target };
   const has = (k: string) => form.has(k);
@@ -106,7 +118,9 @@ export const mockBackendInterceptor: HttpInterceptorFn = (req, next) => {
   const id = idMatch ? Number(idMatch[1]) : null;
   const isOrders = path.startsWith('/orders');
   const isNewOrder = path === '/orders' && method === 'POST';
-  const needsAuth = (method !== 'GET' || isOrders) && path !== '/auth/login' && !isNewOrder;
+  const isAdminProducts = path.startsWith('/products/admin');
+  const needsAuth =
+    (method !== 'GET' || isOrders || isAdminProducts) && path !== '/auth/login' && !isNewOrder;
 
   if (needsAuth && !isAuthorized(req)) {
     return fail(req.url, 401, 'ავტორიზაცია აუცილებელია');
@@ -173,6 +187,7 @@ export const mockBackendInterceptor: HttpInterceptorFn = (req, next) => {
       const num = (k: string) => (p.get(k) ? Number(p.get(k)) : null);
       const featured = p.get('featuredOnly') === 'true' || p.get('featuredOnly') === '1';
       const rows = db.products
+        .filter((r) => isAdminProducts || !r.is_sold)
         .filter((r) => num('jeweleryTypeId') === null || r.jewelery_type_id === num('jeweleryTypeId'))
         .filter((r) => num('metalTypeId') === null || r.metal_type_id === num('metalTypeId'))
         .filter((r) => num('purityId') === null || r.purity_id === num('purityId'))
@@ -202,6 +217,8 @@ export const mockBackendInterceptor: HttpInterceptorFn = (req, next) => {
         gender_id: null,
         gender_name: null,
         is_featured: 0,
+        is_sold: 0,
+        sold_at: null,
         created_at: new Date().toISOString(),
       };
       const created = applyForm(blank, form);
@@ -209,10 +226,23 @@ export const mockBackendInterceptor: HttpInterceptorFn = (req, next) => {
       return ok(created, 201);
     }
 
+    const soldPath = /^\/products\/(\d+)\/sold$/.exec(path);
+    if (soldPath && method === 'PUT') {
+      const productId = Number(soldPath[1]);
+      db.soldBy.delete(productId);
+      setSold(productId, (req.body as { is_sold: boolean }).is_sold);
+      const product = db.products.find((p) => p.id === productId);
+      return product ? ok(product) : fail(req.url, 404, 'პროდუქტი ვერ მოიძებნა');
+    }
+
     const existing = db.products.find((p) => p.id === id);
     if (!existing) return fail(req.url, 404, 'პროდუქტი ვერ მოიძებნა');
 
-    if (method === 'GET') return ok(existing);
+    if (method === 'GET') {
+      return existing.is_sold && !isAdminProducts
+        ? fail(req.url, 410, 'სამწუხაროდ, ეს პროდუქტი უკვე გაყიდულია.')
+        : ok(existing);
+    }
 
     if (method === 'PUT') {
       const updated = applyForm(existing, req.body as FormData);
@@ -223,7 +253,7 @@ export const mockBackendInterceptor: HttpInterceptorFn = (req, next) => {
     if (method === 'DELETE') {
       db.products = db.products.filter((p) => p.id !== id);
       db.orders = db.orders.map((o) =>
-        o.product_id === id ? { ...o, product_id: null, product_image_url: null } : o,
+        o.product_id === id ? { ...o, product_id: null, product_image_url: null, product_is_sold: null } : o,
       );
       return ok({ message: 'პროდუქტი წარმატებით წაიშალა' });
     }
@@ -239,6 +269,9 @@ export const mockBackendInterceptor: HttpInterceptorFn = (req, next) => {
       }
       const product = db.products.find((p) => p.id === body.product_id);
       if (!product) return fail(req.url, 404, 'პროდუქტი ვერ მოიძებნა');
+      if (product.is_sold) {
+        return fail(req.url, 409, 'სამწუხაროდ, ეს პროდუქტი უკვე გაყიდულია.');
+      }
       const now = new Date().toISOString();
       const created: OrderDto = {
         id: db.nextOrderId++,
@@ -246,6 +279,7 @@ export const mockBackendInterceptor: HttpInterceptorFn = (req, next) => {
         product_name: product.name,
         product_price: product.price,
         product_image_url: product.image_url,
+        product_is_sold: 0,
         customer_name: body.customer_name,
         customer_phone: phone,
         customer_address: body.customer_address,
@@ -270,9 +304,20 @@ export const mockBackendInterceptor: HttpInterceptorFn = (req, next) => {
       if (!ORDER_STATUSES.some((s) => s.value === status)) {
         return fail(req.url, 400, 'არასწორი სტატუსი');
       }
-      const updated = { ...order, status, updated_at: new Date().toISOString() };
-      db.orders = db.orders.map((o) => (o.id === orderId ? updated : o));
-      return ok(updated);
+      const productId = order.product_id;
+      if (status === 'sent' && order.status !== 'sent' && productId !== null) {
+        if (order.product_is_sold && db.soldBy.get(productId) !== orderId) {
+          return fail(req.url, 409, 'ეს პროდუქტი უკვე გაყიდულია.');
+        }
+        if (!order.product_is_sold) {
+          db.soldBy.set(productId, orderId);
+          setSold(productId, true);
+        }
+      }
+      db.orders = db.orders.map((o) =>
+        o.id === orderId ? { ...o, status, updated_at: new Date().toISOString() } : o,
+      );
+      return ok(db.orders.find((o) => o.id === orderId)!);
     }
 
     if (method === 'DELETE') {

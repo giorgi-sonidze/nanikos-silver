@@ -2,6 +2,9 @@
   <div>
     <a routerLink="/admin/products" class="back"><app-icon name="arrowLeft" [size]="16" /> პროდუქტები</a>
     <h1>{{ isEdit() ? 'პროდუქტის რედაქტირება' : 'ახალი პროდუქტი' }}</h1>
+    @if (existing()?.isSold) {
+      <p><span class="a-pill a-pill--sold">გაყიდულია</span> საიტზე არ ჩანს</p>
+    }
   </div>
 </header>
 

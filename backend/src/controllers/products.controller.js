@@ -37,6 +37,8 @@ const BASE_SELECT = `
     p.gender_id,
     gt.name AS gender_name,
     p.is_featured,
+    p.is_sold,
+    p.sold_at,
     p.created_at
   FROM products p
   LEFT JOIN jewelery_type jt ON p.jewelery_type_id = jt.id
@@ -45,7 +47,8 @@ const BASE_SELECT = `
   LEFT JOIN gender_type gt ON p.gender_id = gt.id
 `;
 
-async function getAllProducts(req, res, next) {
+// Public listings never include sold products; the admin panel lists everything.
+async function listProducts(req, res, next, includeSold) {
   try {
     const {
       jeweleryTypeId,
@@ -57,6 +60,8 @@ async function getAllProducts(req, res, next) {
 
     let sql = `${BASE_SELECT} WHERE 1=1`;
     const params = [];
+
+    if (!includeSold) sql += ' AND p.is_sold = 0';
 
     if (jeweleryTypeId) {
       sql += ' AND p.jewelery_type_id = ?';
@@ -91,7 +96,15 @@ async function getAllProducts(req, res, next) {
   }
 }
 
-async function getProductById(req, res, next) {
+function getAllProducts(req, res, next) {
+  return listProducts(req, res, next, false);
+}
+
+function getAllProductsForAdmin(req, res, next) {
+  return listProducts(req, res, next, true);
+}
+
+async function findProduct(req, res, next, includeSold) {
   try {
     const { id } = req.params;
     const [rows] = await pool.query(`${BASE_SELECT} WHERE p.id = ? LIMIT 1`, [id]);
@@ -100,10 +113,24 @@ async function getProductById(req, res, next) {
       return res.status(404).json({ message: 'პროდუქტი ვერ მოიძებნა' });
     }
 
+    if (rows[0].is_sold && !includeSold) {
+      // Browsers cache 410 indefinitely by default, but the product may go back on sale.
+      res.set('Cache-Control', 'no-store');
+      return res.status(410).json({ message: 'სამწუხაროდ, ეს პროდუქტი უკვე გაყიდულია.' });
+    }
+
     return res.json(rows[0]);
   } catch (err) {
     return next(err);
   }
+}
+
+function getProductById(req, res, next) {
+  return findProduct(req, res, next, false);
+}
+
+function getProductByIdForAdmin(req, res, next) {
+  return findProduct(req, res, next, true);
 }
 
 async function createProduct(req, res, next) {
@@ -249,6 +276,42 @@ async function updateProduct(req, res, next) {
   }
 }
 
+// Manual availability switch: for a sale made outside the site, or to put a product
+// back on sale. Orders are not touched.
+async function setProductSold(req, res, next) {
+  try {
+    const { id } = req.params;
+    const { is_sold: isSold } = req.body || {};
+    if (typeof isSold !== 'boolean') {
+      return res.status(400).json({ message: 'არასწორი სტატუსი' });
+    }
+
+    // created_at is written back because the column updates itself on every change,
+    // which would move the product to the top of "new arrivals".
+    await pool.query(
+      `
+      UPDATE products
+      SET
+        is_sold = ?,
+        sold_at = IF(?, NOW(), NULL),
+        sold_order_id = NULL,
+        created_at = created_at
+      WHERE id = ? AND is_sold <> ?
+      `,
+      [isSold, isSold, id, isSold]
+    );
+
+    const [rows] = await pool.query(`${BASE_SELECT} WHERE p.id = ? LIMIT 1`, [id]);
+    if (rows.length === 0) {
+      return res.status(404).json({ message: 'პროდუქტი ვერ მოიძებნა' });
+    }
+
+    return res.json(rows[0]);
+  } catch (err) {
+    return next(err);
+  }
+}
+
 async function deleteProduct(req, res, next) {
   try {
     const { id } = req.params;
@@ -269,8 +332,11 @@ async function deleteProduct(req, res, next) {
 
 module.exports = {
   getAllProducts,
+  getAllProductsForAdmin,
   getProductById,
+  getProductByIdForAdmin,
   createProduct,
   updateProduct,
+  setProductSold,
   deleteProduct,
 };
