@@ -3,8 +3,7 @@
   <img [src]="images.aboutHero" alt="ვერცხლის კულონები" class="hero__img" fetchpriority="high" />
   <div class="hero__overlay">
     <div class="container">
-      <p class="eyebrow">ჩვენ შესახებ</p>
-      <h1>Naniko's <em>Silver</em></h1>
+      <h1>ჩვენ შესახებ</h1>
       <p class="hero__lead">ვერცხლი, დეტალები და სიყვარული იმისადმი, რასაც ყოველდღე ატარებ.</p>
     </div>
   </div>
@@ -12,7 +11,6 @@
 
 <section class="section">
   <div class="container lede">
-    <p class="eyebrow">ჩვენი ფილოსოფია</p>
     <p class="lede__text">
       გვჯერა, რომ სამკაული არ არის მხოლოდ აქსესუარი. ის შენი ხასიათის, განწყობისა და მოგონებების გაგრძელებაა —
       პატარა დეტალი, რომელიც ყოველ დღეს ცოტათი უფრო განსაკუთრებულს ხდის.
@@ -26,7 +24,6 @@
       <img [src]="images.aboutCraft" alt="მარგალიტის ყელსაბამი" loading="lazy" />
     </figure>
     <div class="split__copy">
-      <span class="num">01</span>
       <h2>დეტალებზე <em>ზრუნვა</em></h2>
       <p>
         Naniko's Silver-ის თითოეული სამკაული შერჩეულია იმ პრინციპით, რომ იყოს დახვეწილი, თანამედროვე და ადვილად
@@ -39,10 +36,9 @@
 <section class="split split--reverse">
   <div class="container split__inner">
     <figure class="split__media">
-      <img [src]="images.aboutWoman" alt="ქალი ვერცხლის ყელსაბამით" loading="lazy" />
+      <img [src]="images.aboutWoman" alt="ქალი მარგალიტის გულსაკიდით" loading="lazy" />
     </figure>
     <div class="split__copy">
-      <span class="num">02</span>
       <h2>შექმნილი <em>შენთვის</em></h2>
       <p>
         ჩვენთვის მთავარია, რომ სამკაული შენი ისტორიის ნაწილი გახდეს — საჩუქარი საყვარელი ადამიანისთვის, დაუვიწყარი
@@ -54,12 +50,10 @@
 
 <section class="values section">
   <div class="container">
-    <p class="eyebrow center">ღირებულებები</p>
     <h2 class="center">რისიც გვჯერა</h2>
     <ul>
-      @for (v of values; track v.title; let i = $index) {
+      @for (v of values; track v.title) {
         <li>
-          <span class="num">0{{ i + 1 }}</span>
           <h3>{{ v.title }}</h3>
           <p>{{ v.text }}</p>
         </li>
@@ -72,7 +66,7 @@
   <div class="container cta__inner">
     <h2>აღმოაჩინე შენი სამკაული</h2>
     <div class="cta__actions">
-      <a routerLink="/catalog" class="btn btn--light">კატალოგის ნახვა <app-icon name="arrow" [size]="18" /></a>
+      <a routerLink="/catalog" class="btn">კატალოგის ნახვა <app-icon name="arrow" [size]="18" /></a>
       <a routerLink="/contact" class="link-underline">დაგვიკავშირდით</a>
     </div>
   </div>

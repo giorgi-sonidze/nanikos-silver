@@ -23,11 +23,11 @@ $breakpoints: (
 
 @mixin eyebrow {
   font-family: var(--font-sans);
-  font-size: 0.72rem;
+  font-size: var(--fs-xs);
   font-weight: 500;
-  letter-spacing: 0.18em;
+  letter-spacing: 0.12em;
   text-transform: uppercase;
-  color: var(--rose-accent);
+  color: var(--rose-deep);
 }
 
 @mixin focus-ring {

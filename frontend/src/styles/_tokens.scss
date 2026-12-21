@@ -12,7 +12,7 @@
   --rose-wash: #f3e6ea;
   --rose-deep: #8a5466;
   --ink-soft: #5d5559;
-  --ink-muted: #8a8286;
+  --ink-muted: #756c71;
   --line: #e4dcdd;
   --line-strong: #cfc5c7;
   --danger: #b0413e;
@@ -30,8 +30,8 @@
   --fs-lg: 1.125rem;
   --fs-h4: clamp(1.15rem, 1rem + 0.6vw, 1.4rem);
   --fs-h3: clamp(1.4rem, 1.15rem + 1vw, 1.9rem);
-  --fs-h2: clamp(1.85rem, 1.35rem + 2.2vw, 3.1rem);
-  --fs-h1: clamp(2.3rem, 1.5rem + 3.8vw, 4.8rem);
+  --fs-h2: clamp(1.55rem, 1.3rem + 1.1vw, 2.3rem);
+  --fs-h1: clamp(1.9rem, 1.5rem + 1.8vw, 3rem);
 
   // Spacing scale
   --space-1: 0.25rem;
@@ -43,7 +43,7 @@
   --space-7: 3rem;
   --space-8: 4rem;
   --space-9: 6rem;
-  --section-y: clamp(3.5rem, 2rem + 6vw, 7.5rem);
+  --section-y: clamp(2.75rem, 2rem + 2.8vw, 4.75rem);
   --gutter: clamp(1.25rem, 0.75rem + 2.5vw, 3rem);
   --container: 1320px;
 
@@ -52,9 +52,9 @@
   --radius: 4px;
   --shadow-soft: 0 18px 40px -24px rgba(37, 33, 36, 0.35);
   --ease: cubic-bezier(0.22, 0.61, 0.36, 1);
-  --header-h: 64px;
+  --header-h: 60px;
 
   @media (min-width: 1024px) {
-    --header-h: 84px;
+    --header-h: 72px;
   }
 }

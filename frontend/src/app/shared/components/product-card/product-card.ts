@@ -4,10 +4,11 @@ import { RouterLink } from '@angular/router';
 import { IMAGES } from '../../../core/config/site-content';
 import { Product } from '../../../core/models/product.model';
 import { GelPipe } from '../../pipes/price.pipe';
+import { WishlistButton } from '../wishlist-button/wishlist-button';
 
 @Component({
   selector: 'app-product-card',
-  imports: [RouterLink, GelPipe],
+  imports: [RouterLink, GelPipe, WishlistButton],
   templateUrl: './product-card.html',
   styleUrl: './product-card.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

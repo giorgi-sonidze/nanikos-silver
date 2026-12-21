@@ -12,6 +12,7 @@ import { NavigationEnd, Router, RouterLink, RouterLinkActive } from '@angular/ro
 import { filter } from 'rxjs';
 
 import { SOCIAL_LINKS } from '../../core/config/site-content';
+import { WishlistService } from '../../core/services/wishlist.service';
 import { Icon } from '../../shared/components/icon/icon';
 import { Logo } from '../../shared/components/logo/logo';
 
@@ -44,6 +45,7 @@ export class SiteHeader {
 
   protected readonly nav = NAV_ITEMS;
   protected readonly socials = SOCIAL_LINKS;
+  protected readonly saved = inject(WishlistService).count;
   protected readonly menuOpen = signal(false);
   protected readonly scrolled = signal(false);
 

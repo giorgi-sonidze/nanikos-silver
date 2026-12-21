@@ -1,15 +1,11 @@
-<header class="page-head">
-  <div class="container">
-    <p class="eyebrow">Naniko's Silver</p>
-    <h1>{{ activeCategory()?.name ?? 'კატალოგი' }}</h1>
-    <p class="lead">აღმოაჩინე ვერცხლის სამკაულები — ბეჭდებიდან საყურეებამდე, ყოველდღიური სილამაზისთვის.</p>
-  </div>
+<header class="page-head container">
+  <h1>{{ activeCategory()?.name ?? 'კატალოგი' }}</h1>
 </header>
 
 <div class="container catalog">
   <!-- Category tabs -->
   <nav class="tabs" aria-label="კატეგორიები">
-    <button type="button" class="tab" [class.is-active]="!categoryId()" (click)="setCategory(null)">
+    <button type="button" class="tab" [class.is-active]="!categoryId()" [attr.aria-pressed]="!categoryId()" (click)="setCategory(null)">
       ყველა
     </button>
     @for (c of categories(); track c.id) {
@@ -47,7 +43,7 @@
     </label>
 
     <div class="toolbar__actions">
-      @if (filterGroups().length) {
+      @if (priceBounds()) {
         <button
           type="button"
           class="filter-btn"
@@ -87,7 +83,7 @@
       <ul class="chips">
         @for (chip of activeChips(); track chip.key) {
           <li>
-            <button type="button" (click)="setFilter(chip.key, null)" [attr.aria-label]="chip.label + ' — ფილტრის მოხსნა'">
+            <button type="button" (click)="removeChip(chip.key)" [attr.aria-label]="chip.label + ' — ფილტრის მოხსნა'">
               {{ chip.label }} <app-icon name="close" [size]="13" />
             </button>
           </li>
@@ -98,7 +94,7 @@
 
   <!-- Results -->
   @if (loading()) {
-    <div class="grid">
+    <div class="product-grid">
       @for (s of skeletons; track s) {
         <app-product-skeleton />
       }
@@ -110,7 +106,7 @@
       title="კატალოგის ჩატვირთვა ვერ მოხერხდა"
       message="სერვერთან კავშირი ვერ დამყარდა. შეამოწმეთ კავშირი და სცადეთ ხელახლა."
     >
-      <button type="button" class="btn btn--outline btn--sm" (click)="retry()">თავიდან ცდა</button>
+      <button type="button" class="btn btn--outline btn--sm" (click)="load()">თავიდან ცდა</button>
     </app-empty-state>
   } @else if (results().length === 0) {
     <app-empty-state
@@ -121,7 +117,7 @@
       <button type="button" class="btn btn--outline btn--sm" (click)="clearAll()">ფილტრების გასუფთავება</button>
     </app-empty-state>
   } @else {
-    <div class="grid">
+    <div class="product-grid">
       @for (p of page(); track p.id; let i = $index) {
         <app-product-card [product]="p" [priority]="i < 4" />
       }
@@ -153,6 +149,37 @@
   </div>
 
   <div class="panel__body">
+    @if (priceBounds(); as bounds) {
+      <fieldset class="group">
+        <legend>ფასი (₾)</legend>
+        <div class="price-range">
+          <label class="field">
+            <span class="field__label">დან</span>
+            <input
+              type="number"
+              class="input"
+              min="0"
+              inputmode="decimal"
+              [placeholder]="bounds.min"
+              [value]="minPrice() ?? ''"
+              (input)="onPrice('min', $any($event.target).value)"
+            />
+          </label>
+          <label class="field">
+            <span class="field__label">მდე</span>
+            <input
+              type="number"
+              class="input"
+              min="0"
+              inputmode="decimal"
+              [placeholder]="bounds.max"
+              [value]="maxPrice() ?? ''"
+              (input)="onPrice('max', $any($event.target).value)"
+            />
+          </label>
+        </div>
+      </fieldset>
+    }
     @for (group of filterGroups(); track group.key) {
       <fieldset class="group">
         <legend>{{ group.label }}</legend>

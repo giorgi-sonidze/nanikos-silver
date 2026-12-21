@@ -2,14 +2,7 @@
   <div class="container grid">
     <div class="brand-col">
       <a routerLink="/" class="logo" aria-label="Naniko's Silver"><app-logo tone="light" /></a>
-      <p class="tagline">ვერცხლის სამკაულები, შექმნილი ქალებისთვის, რომლებსაც დახვეწილი დეტალები უყვართ.</p>
-      <div class="socials">
-        @for (s of socials; track s.id) {
-          <a [href]="s.url" target="_blank" rel="noopener" [attr.aria-label]="s.label">
-            <app-icon [name]="s.id" [size]="19" />
-          </a>
-        }
-      </div>
+      <p class="tagline">ვერცხლის სამკაულები ქალისა და მამაკაცისთვის.</p>
     </div>
 
     <nav class="col" aria-label="ფუტერის ნავიგაცია">
@@ -36,13 +29,20 @@
         @if (contact.email) {
           <li><a [href]="'mailto:' + contact.email">{{ contact.email }}</a></li>
         }
-        @if (contact.city) {
-          <li>{{ contact.city }}</li>
+        @if (contact.address || contact.city) {
+          <li>{{ contact.address ?? contact.city }}</li>
         }
         @if (contact.hours) {
-          <li class="muted">{{ contact.hours }}</li>
+          <li>{{ contact.hours }}</li>
         }
       </ul>
+      <div class="socials">
+        @for (s of socials; track s.id) {
+          <a [href]="s.url" target="_blank" rel="noopener" [attr.aria-label]="s.label">
+            <app-icon [name]="s.id" [size]="20" />
+          </a>
+        }
+      </div>
     </div>
   </div>
 

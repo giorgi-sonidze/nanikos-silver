@@ -1,6 +1,5 @@
-@use 'mixins' as *;
-
 :host {
+  position: relative;
   display: block;
   min-width: 0;
 }
@@ -8,13 +7,12 @@
 .card {
   display: flex;
   flex-direction: column;
-  gap: var(--space-3);
   height: 100%;
 }
 
 .media {
-  position: relative;
   aspect-ratio: 4 / 5;
+  margin-bottom: var(--space-3);
   overflow: hidden;
   background: var(--silver-mist);
 
@@ -23,10 +21,9 @@
     height: 100%;
     object-fit: cover;
     opacity: 0;
-    transform: scale(1.01);
     transition:
-      opacity 0.6s var(--ease),
-      transform 1.1s var(--ease);
+      opacity 0.5s var(--ease),
+      transform 0.9s var(--ease);
   }
 
   &.is-loaded img {
@@ -34,74 +31,42 @@
   }
 }
 
-.badge {
-  position: absolute;
-  top: var(--space-3);
-  left: var(--space-3);
-  padding: 3px 10px;
-  font-size: 0.68rem;
-  font-weight: 500;
-  letter-spacing: 0.08em;
-  color: var(--charcoal);
-  background: rgba(255, 255, 255, 0.92);
+.name {
+  font-size: clamp(1rem, 0.94rem + 0.3vw, 1.15rem);
+  line-height: 1.35;
+  transition: color 0.3s var(--ease);
 }
 
-.view {
+.price {
+  margin-top: var(--space-1);
+  font-weight: 600;
+}
+
+// A sibling of the link, not a child: buttons may not be nested in links.
+.save {
   position: absolute;
-  inset: auto 0 0;
-  padding: 0.8rem;
-  font-size: var(--fs-xs);
-  letter-spacing: 0.12em;
-  text-align: center;
-  color: var(--white);
-  background: rgba(37, 33, 36, 0.78);
-  transform: translateY(100%);
-  transition: transform 0.45s var(--ease);
+  top: var(--space-1);
+  right: var(--space-1);
+  width: 44px;
+  height: 44px;
+
+  // The circle looks smaller than the 44px touch target.
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 5px;
+    background: rgba(255, 255, 255, 0.88);
+    border-radius: 50%;
+  }
 }
 
 @media (hover: hover) {
   .card:hover {
     .media img {
-      transform: scale(1.05);
-    }
-    .view {
-      transform: translateY(0);
+      transform: scale(1.03);
     }
     .name {
       color: var(--rose-accent);
     }
   }
-}
-
-.body {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  padding-inline: 2px;
-}
-
-.category {
-  font-size: 0.7rem;
-  letter-spacing: 0.1em;
-  color: var(--ink-muted);
-}
-
-.name {
-  font-family: var(--font-serif);
-  font-size: clamp(1rem, 0.92rem + 0.4vw, 1.2rem);
-  font-weight: 500;
-  line-height: 1.3;
-  transition: color 0.3s var(--ease);
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-}
-
-.price {
-  margin-top: 2px;
-  font-size: var(--fs-sm);
-  font-weight: 500;
-  letter-spacing: 0.03em;
 }

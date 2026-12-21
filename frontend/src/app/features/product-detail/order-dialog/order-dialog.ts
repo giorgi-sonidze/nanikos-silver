@@ -5,6 +5,7 @@ import {
   DestroyRef,
   ElementRef,
   afterNextRender,
+  computed,
   inject,
   input,
   output,
@@ -22,16 +23,12 @@ import {
 import { IMAGES } from '../../../core/config/site-content';
 import { Product } from '../../../core/models/product.model';
 import { OrdersService } from '../../../core/services/orders.service';
-import { ToastService } from '../../../core/services/toast.service';
 import { errorMessage } from '../../../core/utils/http-error';
-import { normalizePhone } from '../../../core/utils/phone';
+import { formatPhone, normalizePhone } from '../../../core/utils/phone';
 import { Icon } from '../../../shared/components/icon/icon';
 import { GelPipe } from '../../../shared/pipes/price.pipe';
 
 type FieldName = 'name' | 'phone' | 'address';
-
-const SUCCESS_TEXT =
-  'თქვენი შეკვეთა წარმატებით გაიგზავნა! ჩვენი წარმომადგენელი მალე დაგიკავშირდებათ.';
 
 function phoneValidator(control: AbstractControl<string>): ValidationErrors | null {
   return normalizePhone(control.value) ? null : { phone: true };
@@ -53,7 +50,6 @@ function minText(min: number) {
 })
 export class OrderDialog {
   private readonly api = inject(OrdersService);
-  private readonly toast = inject(ToastService);
   private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
 
   readonly product = input.required<Product>();
@@ -61,6 +57,10 @@ export class OrderDialog {
 
   protected readonly fallback = IMAGES.fallbackProduct;
   protected readonly submitting = signal(false);
+  protected readonly sent = signal(false);
+  protected readonly sentPhone = computed(() =>
+    this.sent() ? formatPhone(normalizePhone(this.form.controls.phone.value) ?? '') : '',
+  );
   protected readonly serverError = signal<string | null>(null);
 
   protected readonly form = inject(FormBuilder).nonNullable.group({
@@ -118,8 +118,7 @@ export class OrderDialog {
       .subscribe({
         next: () => {
           this.submitting.set(false);
-          this.close();
-          this.toast.success(SUCCESS_TEXT, 8000);
+          this.sent.set(true);
         },
         error: (err: unknown) => {
           this.submitting.set(false);

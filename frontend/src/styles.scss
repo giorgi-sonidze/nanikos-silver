@@ -116,6 +116,30 @@ button {
   font-style: italic;
 }
 
+/* Product listings: 2 columns on phones, up to 4 on desktop. */
+.product-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-6) var(--space-3);
+
+  @include mq(md) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--space-6) var(--space-4);
+  }
+
+  @include mq(lg) {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: var(--space-7) var(--space-5);
+  }
+}
+
+/* For sets of 4 or 8: skips the 3-column step, which would leave a gap at the end. */
+.product-grid--fours {
+  @include mq(md) {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
 /* ---------- Buttons ---------- */
 .btn {
   --btn-bg: var(--charcoal);

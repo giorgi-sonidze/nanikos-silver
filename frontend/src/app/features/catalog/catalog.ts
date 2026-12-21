@@ -11,9 +11,8 @@ import {
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
-import { Subscription } from 'rxjs';
 
-import { LookupsResponse } from '../../core/models/lookup.model';
+import { LookupItem, LookupsResponse } from '../../core/models/lookup.model';
 import { Product } from '../../core/models/product.model';
 import { LookupsService } from '../../core/services/lookups.service';
 import { ProductsService } from '../../core/services/products.service';
@@ -24,6 +23,7 @@ import { ProductSkeleton } from '../../shared/components/product-skeleton/produc
 
 type SortKey = 'newest' | 'price-asc' | 'price-desc' | 'name';
 type FilterKey = 'metal' | 'purity' | 'gender';
+type PriceKey = 'min' | 'max';
 
 const PAGE_SIZE = 12;
 
@@ -37,6 +37,12 @@ const SORT_OPTIONS: { value: SortKey; label: string }[] = [
 const toId = (v: string | null): number | null => {
   const n = Number(v);
   return v && Number.isInteger(n) && n > 0 ? n : null;
+};
+
+/** Whole or decimal amounts of 0 and up; anything else means "no limit". */
+const toPrice = (v: string | null): number | null => {
+  const n = Number(v);
+  return v && Number.isFinite(n) && n >= 0 ? n : null;
 };
 
 @Component({
@@ -66,6 +72,8 @@ export class CatalogPage {
   protected readonly metalId = computed(() => toId(this.params().get('metal')));
   protected readonly purityId = computed(() => toId(this.params().get('purity')));
   protected readonly genderId = computed(() => toId(this.params().get('gender')));
+  protected readonly minPrice = computed(() => toPrice(this.params().get('min')));
+  protected readonly maxPrice = computed(() => toPrice(this.params().get('max')));
   protected readonly sort = computed<SortKey>(() => {
     const s = this.params().get('sort') as SortKey | null;
     return SORT_OPTIONS.some((o) => o.value === s) ? s! : 'newest';
@@ -81,19 +89,30 @@ export class CatalogPage {
   protected readonly filtersOpen = signal(false);
   protected readonly searchDraft = signal(this.route.snapshot.queryParamMap.get('q') ?? '');
 
-  private request?: Subscription;
   private searchTimer?: ReturnType<typeof setTimeout>;
+  private priceTimer?: ReturnType<typeof setTimeout>;
+  /** Price edits not in the URL yet; both fields may change before the timer fires. */
+  private priceDraft: Partial<Record<PriceKey, string | null>> = {};
 
-  protected readonly categories = computed(() => this.lookups()?.jewelry_types ?? []);
+  /** Only options that lead to at least one product are offered. */
+  protected readonly categories = computed(() =>
+    this.inUse(this.lookups()?.jewelry_types, (p) => p.categoryId),
+  );
   protected readonly filterGroups = computed(() => {
     const l = this.lookups();
     if (!l) return [];
-    const groups: { key: FilterKey; label: string; items: { id: number; name: string }[] }[] = [
-      { key: 'metal', label: 'მეტალი', items: l.metal_types },
-      { key: 'purity', label: 'სინჯი', items: l.purity_types },
-      { key: 'gender', label: 'ვისთვის', items: l.gender_types },
+    const groups: { key: FilterKey; label: string; items: LookupItem[] }[] = [
+      { key: 'gender', label: 'ვისთვის', items: this.inUse(l.gender_types, (p) => p.genderId) },
+      { key: 'metal', label: 'მეტალი', items: this.inUse(l.metal_types, (p) => p.metalTypeId) },
+      { key: 'purity', label: 'სინჯი', items: this.inUse(l.purity_types, (p) => p.purityId) },
     ];
-    return groups.filter((g) => g.items.length > 0);
+    return groups.filter((g) => g.items.length > 1);
+  });
+  protected readonly priceBounds = computed(() => {
+    const prices = this.products().map((p) => p.price);
+    return prices.length
+      ? { min: Math.floor(Math.min(...prices)), max: Math.ceil(Math.max(...prices)) }
+      : null;
   });
 
   protected readonly activeCategory = computed(
@@ -103,7 +122,7 @@ export class CatalogPage {
   protected readonly activeChips = computed(() => {
     const l = this.lookups();
     if (!l) return [];
-    const chips: { key: FilterKey; label: string }[] = [];
+    const chips: { key: FilterKey | 'price'; label: string }[] = [];
     const add = (key: FilterKey, id: number | null, list: { id: number; name: string }[]) => {
       const item = id ? list.find((i) => i.id === id) : null;
       if (item) chips.push({ key, label: item.name });
@@ -111,19 +130,36 @@ export class CatalogPage {
     add('metal', this.metalId(), l.metal_types);
     add('purity', this.purityId(), l.purity_types);
     add('gender', this.genderId(), l.gender_types);
+    const [min, max] = [this.minPrice(), this.maxPrice()];
+    if (min !== null && max !== null) chips.push({ key: 'price', label: `${min}–${max} ₾` });
+    else if (min !== null) chips.push({ key: 'price', label: `${min} ₾-დან` });
+    else if (max !== null) chips.push({ key: 'price', label: `${max} ₾-მდე` });
     return chips;
   });
 
-  /** Search + sort run client-side: the API offers neither. */
+  /** The whole catalogue is loaded once; filters, search and sorting run on it here. */
   protected readonly results = computed(() => {
-    const q = this.query().toLowerCase();
-    const list = q
-      ? this.products().filter((p) =>
-          [p.name, p.description, p.categoryName, p.metalTypeName]
-            .filter(Boolean)
-            .some((v) => v!.toLowerCase().includes(q)),
-        )
-      : [...this.products()];
+    const words = this.query().toLowerCase().split(/\s+/).filter(Boolean);
+    const [category, metal, purity, gender] = [
+      this.categoryId(),
+      this.metalId(),
+      this.purityId(),
+      this.genderId(),
+    ];
+    const [min, max] = [this.minPrice(), this.maxPrice()];
+
+    const list = this.products().filter((p) => {
+      if (category && p.categoryId !== category) return false;
+      if (metal && p.metalTypeId !== metal) return false;
+      if (purity && p.purityId !== purity) return false;
+      if (gender && p.genderId !== gender) return false;
+      if (min !== null && p.price < min) return false;
+      if (max !== null && p.price > max) return false;
+      const text = [p.name, p.description, p.categoryName, p.metalTypeName, p.genderName]
+        .join(' ')
+        .toLowerCase();
+      return words.every((w) => text.includes(w));
+    });
 
     switch (this.sort()) {
       case 'price-asc':
@@ -141,27 +177,11 @@ export class CatalogPage {
   protected readonly hasMore = computed(() => this.results().length > this.visible());
 
   constructor() {
-    this.lookupsApi.all().subscribe({
-      next: (l) => this.lookups.set(l),
-      error: () => this.lookups.set(null),
-    });
-
-    // Re-query the API whenever a server-side filter changes.
-    effect(() => {
-      const filters = {
-        jeweleryTypeId: this.categoryId(),
-        metalTypeId: this.metalId(),
-        purityId: this.purityId(),
-        genderId: this.genderId(),
-      };
-      untracked(() => this.fetch(filters));
-    });
+    this.load();
 
     // Reset paging when the result set changes shape.
     effect(() => {
-      this.query();
-      this.sort();
-      this.categoryId();
+      this.results();
       untracked(() => this.visible.set(PAGE_SIZE));
     });
 
@@ -177,12 +197,23 @@ export class CatalogPage {
     });
   }
 
-  protected retry(): void {
-    this.fetch({
-      jeweleryTypeId: this.categoryId(),
-      metalTypeId: this.metalId(),
-      purityId: this.purityId(),
-      genderId: this.genderId(),
+  protected load(): void {
+    this.loading.set(true);
+    this.error.set(false);
+    // The catalogue still works without the lookups; it just has no filter options.
+    this.lookupsApi.all().subscribe({
+      next: (l) => this.lookups.set(l),
+      error: () => this.lookups.set(null),
+    });
+    this.productsApi.list().subscribe({
+      next: (rows) => {
+        this.products.set(rows);
+        this.loading.set(false);
+      },
+      error: () => {
+        this.error.set(true);
+        this.loading.set(false);
+      },
     });
   }
 
@@ -192,6 +223,20 @@ export class CatalogPage {
 
   protected setFilter(key: FilterKey, id: number | null): void {
     this.updateParams({ [key]: id });
+  }
+
+  protected onPrice(key: PriceKey, value: string): void {
+    clearTimeout(this.priceTimer);
+    this.priceDraft[key] = value || null;
+    this.priceTimer = setTimeout(() => {
+      this.updateParams(this.priceDraft);
+      this.priceDraft = {};
+    }, 400);
+  }
+
+  protected removeChip(key: FilterKey | 'price'): void {
+    if (key === 'price') this.updateParams({ min: null, max: null });
+    else this.setFilter(key, null);
   }
 
   protected filterValue(key: FilterKey): number | null {
@@ -223,21 +268,12 @@ export class CatalogPage {
     this.visible.update((v) => v + PAGE_SIZE);
   }
 
-  private fetch(filters: Parameters<ProductsService['list']>[0]): void {
-    this.request?.unsubscribe();
-    this.loading.set(true);
-    this.error.set(false);
-    this.request = this.productsApi.list(filters).subscribe({
-      next: (rows) => {
-        this.products.set(rows);
-        this.loading.set(false);
-      },
-      error: () => {
-        this.products.set([]);
-        this.error.set(true);
-        this.loading.set(false);
-      },
-    });
+  private inUse(
+    items: LookupItem[] | undefined,
+    key: (p: Product) => number | null,
+  ): LookupItem[] {
+    const used = new Set(this.products().map(key));
+    return (items ?? []).filter((i) => used.has(i.id));
   }
 
   private updateParams(params: Record<string, string | number | null>): void {

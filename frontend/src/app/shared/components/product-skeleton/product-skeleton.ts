@@ -4,7 +4,6 @@ import { ChangeDetectionStrategy, Component } from '@angular/core';
   selector: 'app-product-skeleton',
   template: `
     <div class="media skeleton"></div>
-    <div class="line skeleton short"></div>
     <div class="line skeleton"></div>
     <div class="line skeleton price"></div>
   `,
@@ -22,10 +21,6 @@ import { ChangeDetectionStrategy, Component } from '@angular/core';
     .line {
       height: 12px;
       width: 80%;
-    }
-    .short {
-      width: 40%;
-      height: 9px;
     }
     .price {
       width: 30%;

@@ -1,8 +1,7 @@
 <section class="intro">
   <div class="container intro__inner">
     <div class="intro__copy">
-      <p class="eyebrow">კონტაქტი</p>
-      <h1>მოხარული ვიქნებით <em>შენი მოსმენით</em></h1>
+      <h1>კონტაქტი</h1>
       <p class="lead">
         გაქვს კითხვა სამკაულზე, ზომაზე ან შეკვეთაზე? მოგვწერე ნებისმიერ არხზე და მალევე გიპასუხებთ.
       </p>
@@ -61,15 +60,14 @@
     </div>
 
     <figure class="intro__media">
-      <img [src]="image" alt="ვარდისფერი ქვებით საყურეები" fetchpriority="high" />
+      <img [src]="image" alt="ვერცხლის გულსაკიდი გულის ფორმით" loading="lazy" />
     </figure>
   </div>
 </section>
 
 <section class="how section">
   <div class="container">
-    <p class="eyebrow center">როგორ შევუკვეთო</p>
-    <h2 class="center">სამი მარტივი ნაბიჯი</h2>
+    <h2 class="center">როგორ შევუკვეთო</h2>
     <ol>
       @for (s of steps; track s.title; let i = $index) {
         <li>

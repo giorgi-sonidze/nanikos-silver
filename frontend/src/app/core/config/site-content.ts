@@ -38,9 +38,6 @@ export const SOCIAL_LINKS: SocialLink[] = [
   { id: 'facebook', label: 'Facebook', url: 'https://www.facebook.com/', handle: "Naniko's Silver" },
 ];
 
-/** Where the "contact to order" button on a product page sends people first. */
-export const PRIMARY_ORDER_CHANNEL: SocialLink['id'] = 'instagram';
-
 /**
  * Editorial photography. Temporary stock images (Unsplash) — replace with the
  * brand's own photos by changing the URLs or pointing them at /public files.
@@ -49,15 +46,14 @@ const unsplash = (id: string, width = 1400) =>
   `https://images.unsplash.com/photo-${id}?auto=format&fit=crop&w=${width}&q=80`;
 
 export const IMAGES = {
-  hero: unsplash('1596944924616-7b38e7cfac36', 1600),
-  heroDetail: unsplash('1611085583191-a3b181a88401', 900),
+  /** Cropped to the top of the photo, where the silver earring is. */
+  hero: `${unsplash('1600721391776-b5cd0e0048f9', 1200)}&ar=1:1&crop=top`,
   intro: unsplash('1611085583191-a3b181a88401', 1200),
-  story: unsplash('1600721391776-b5cd0e0048f9', 1400),
-  storyDetail: unsplash('1588444650733-d0767b753fc8', 800),
+  story: unsplash('1596944924616-7b38e7cfac36', 1200),
   aboutHero: unsplash('1506630448388-4e683c67ddb0', 1800),
   aboutCraft: unsplash('1515562141207-7a88fb7ce338', 1200),
   aboutWoman: unsplash('1611085583191-a3b181a88401', 1200),
-  contact: unsplash('1629224316810-9d8805b95e76', 1200),
+  contact: unsplash('1588444837495-c6cfeb53f32d', 1200),
   fallbackProduct: unsplash('1588444837495-c6cfeb53f32d', 900),
   instagram: [
     unsplash('1596944924616-7b38e7cfac36', 600),
@@ -70,7 +66,7 @@ export const IMAGES = {
 } as const;
 
 /**
- * Category cover images, matched by keywords in the category name
+ * Stand-in covers for categories without a product photo, matched by keywords in the category name
  * (categories themselves come from the backend).
  */
 const CATEGORY_IMAGE_RULES: { keywords: string[]; image: string }[] = [

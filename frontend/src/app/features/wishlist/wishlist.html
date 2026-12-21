@@ -1,0 +1,40 @@
+<div class="container page">
+  <h1>სურვილების სია</h1>
+
+  @if (gone()) {
+    <p class="alert" role="status">
+      შენახული სამკაულებიდან {{ gone() }} უკვე გაყიდულია ან აღარ არის ხელმისაწვდომი.
+    </p>
+  }
+
+  @if (loading()) {
+    <div class="product-grid">
+      @for (s of skeletons(); track s) {
+        <app-product-skeleton />
+      }
+    </div>
+  } @else if (error()) {
+    <app-empty-state
+      icon="alert"
+      tone="error"
+      title="სიის ჩატვირთვა ვერ მოხერხდა"
+      message="სერვერთან კავშირი ვერ დამყარდა. სცადეთ ხელახლა."
+    >
+      <button type="button" class="btn btn--outline btn--sm" (click)="load()">თავიდან ცდა</button>
+    </app-empty-state>
+  } @else if (items().length === 0) {
+    <app-empty-state
+      icon="heart"
+      title="სია ჯერ ცარიელია"
+      message="სამკაულის შესანახად დააჭირეთ გულის ნიშანს. სია ამ ბრაუზერში შეინახება."
+    >
+      <a routerLink="/catalog" class="btn btn--sm">კატალოგის ნახვა</a>
+    </app-empty-state>
+  } @else {
+    <div class="product-grid">
+      @for (p of items(); track p.id; let i = $index) {
+        <app-product-card [product]="p" [priority]="i < 4" />
+      }
+    </div>
+  }
+</div>

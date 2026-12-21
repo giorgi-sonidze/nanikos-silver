@@ -1,24 +1,16 @@
 @let p = product();
-<a class="card" [routerLink]="['/product', p.id]" [attr.aria-label]="p.name">
+<a class="card" [routerLink]="['/product', p.id]">
   <div class="media" [class.is-loaded]="loaded()">
     <img
       [src]="failed() || !p.imageUrl ? fallback : p.imageUrl"
-      [alt]="p.name"
+      alt=""
       [attr.loading]="priority() ? 'eager' : 'lazy'"
       decoding="async"
       (load)="loaded.set(true)"
       (error)="failed.set(true); loaded.set(true)"
     />
-    @if (p.isFeatured) {
-      <span class="badge">რჩეული</span>
-    }
-    <span class="view" aria-hidden="true">დეტალურად</span>
   </div>
-  <div class="body">
-    @if (p.categoryName) {
-      <p class="category">{{ p.categoryName }}</p>
-    }
-    <h3 class="name">{{ p.name }}</h3>
-    <p class="price">{{ p.price | gel }}</p>
-  </div>
+  <h3 class="name">{{ p.name }}</h3>
+  <p class="price">{{ p.price | gel }}</p>
 </a>
+<app-wishlist-button class="save" [product]="p" />

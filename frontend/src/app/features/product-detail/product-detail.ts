@@ -2,12 +2,14 @@ import { HttpErrorResponse } from '@angular/common/http';
 import {
   ChangeDetectionStrategy,
   Component,
+  ElementRef,
   computed,
   effect,
   inject,
   input,
   signal,
   untracked,
+  viewChild,
 } from '@angular/core';
 import { Title } from '@angular/platform-browser';
 import { RouterLink } from '@angular/router';
@@ -20,12 +22,22 @@ import { ContactActions } from '../../shared/components/contact-actions/contact-
 import { EmptyState } from '../../shared/components/empty-state/empty-state';
 import { Icon } from '../../shared/components/icon/icon';
 import { ProductCard } from '../../shared/components/product-card/product-card';
+import { WishlistButton } from '../../shared/components/wishlist-button/wishlist-button';
 import { GelPipe } from '../../shared/pipes/price.pipe';
 import { OrderDialog } from './order-dialog/order-dialog';
 
 @Component({
   selector: 'app-product-detail-page',
-  imports: [RouterLink, GelPipe, ProductCard, ContactActions, EmptyState, Icon, OrderDialog],
+  imports: [
+    RouterLink,
+    GelPipe,
+    ProductCard,
+    ContactActions,
+    EmptyState,
+    Icon,
+    OrderDialog,
+    WishlistButton,
+  ],
   templateUrl: './product-detail.html',
   styleUrl: './product-detail.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -46,6 +58,8 @@ export class ProductDetailPage {
   protected readonly error = signal(false);
   protected readonly activeImage = signal(0);
   protected readonly ordering = signal(false);
+  protected readonly orderInView = signal(true);
+  private readonly orderBlock = viewChild<ElementRef<HTMLElement>>('order');
 
   protected readonly gallery = computed(() => {
     const p = this.product();
@@ -70,11 +84,22 @@ export class ProductDetailPage {
       const id = Number(this.id());
       untracked(() => this.load(id));
     });
+
+    effect((onCleanup) => {
+      const block = this.orderBlock()?.nativeElement;
+      if (!block) return;
+      const observer = new IntersectionObserver(([entry]) =>
+        this.orderInView.set(entry.isIntersecting),
+      );
+      observer.observe(block);
+      onCleanup(() => observer.disconnect());
+    });
   }
 
   protected load(id = Number(this.id())): void {
     this.subs.unsubscribe();
     this.subs = new Subscription();
+    this.product.set(null);
     this.loading.set(true);
     this.error.set(false);
     this.notFound.set(false);

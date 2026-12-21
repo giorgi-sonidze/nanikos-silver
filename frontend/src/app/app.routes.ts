@@ -38,6 +38,11 @@ export const routes: Routes = [
           import('./features/product-detail/product-detail').then((m) => m.ProductDetailPage),
       },
       {
+        path: 'wishlist',
+        title: 'სურვილების სია',
+        loadComponent: () => import('./features/wishlist/wishlist').then((m) => m.WishlistPage),
+      },
+      {
         path: 'about',
         title: 'ჩვენ შესახებ',
         loadComponent: () => import('./features/about/about').then((m) => m.AboutPage),
