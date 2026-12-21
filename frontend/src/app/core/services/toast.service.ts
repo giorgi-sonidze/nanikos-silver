@@ -13,8 +13,8 @@ export class ToastService {
   private nextId = 1;
   readonly toasts = signal<Toast[]>([]);
 
-  success(text: string): void {
-    this.show('success', text);
+  success(text: string, duration?: number): void {
+    this.show('success', text, duration);
   }
 
   error(text: string): void {

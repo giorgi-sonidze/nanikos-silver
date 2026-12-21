@@ -131,6 +131,57 @@
   }
 }
 
+.a-loading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-3);
+  padding: var(--space-8);
+  font-size: var(--fs-sm);
+  color: var(--ink-muted);
+}
+
+/* Order status: a badge as <span>, or a badge that can be changed as <select>. */
+.a-status {
+  --status-bg: var(--silver-mist);
+  --status-fg: var(--ink-soft);
+
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 12px;
+  font-size: var(--fs-xs);
+  font-weight: 500;
+  white-space: nowrap;
+  color: var(--status-fg);
+  background-color: var(--status-bg);
+  border: 1px solid transparent;
+  border-radius: 999px;
+
+  &--pending {
+    --status-bg: var(--rose-deep);
+    --status-fg: var(--white);
+  }
+
+  &--sent {
+    --status-bg: var(--success-wash);
+    --status-fg: #3f684d;
+  }
+}
+
+select.a-status {
+  min-height: 36px;
+  cursor: pointer;
+
+  &:hover:not(:disabled) {
+    border-color: currentColor;
+  }
+
+  option {
+    color: var(--charcoal);
+    background: var(--white);
+  }
+}
+
 .a-spinner {
   display: inline-block;
   width: 16px;

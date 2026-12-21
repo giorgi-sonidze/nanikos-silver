@@ -20,6 +20,11 @@ export const API = {
     list: `${API_BASE_URL}/products`,
     one: (id: number) => `${API_BASE_URL}/products/${id}`,
   },
+  orders: {
+    list: `${API_BASE_URL}/orders`,
+    one: (id: number) => `${API_BASE_URL}/orders/${id}`,
+    status: (id: number) => `${API_BASE_URL}/orders/${id}/status`,
+  },
 } as const;
 
 /**

@@ -6,6 +6,7 @@ const helmet = require('helmet');
 const authRoutes = require('./routes/auth.routes');
 const lookupsRoutes = require('./routes/lookups.routes');
 const productsRoutes = require('./routes/products.routes');
+const ordersRoutes = require('./routes/orders.routes');
 const errorHandler = require('./middleware/error');
 
 const app = express();
@@ -35,6 +36,7 @@ app.get('/api/health', (_req, res) => {
 app.use('/api/auth', authRoutes);
 app.use('/api/lookups', lookupsRoutes);
 app.use('/api/products', productsRoutes);
+app.use('/api/orders', ordersRoutes);
 
 app.use(errorHandler);
 

@@ -1,0 +1,119 @@
+@use 'mixins' as *;
+
+dialog {
+  width: min(480px, 100vw);
+  max-width: none;
+  max-height: 100dvh;
+  padding: var(--space-6);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  color: var(--charcoal);
+  background: var(--white);
+  border: 0;
+  border-top: 3px solid var(--dusty-rose);
+  box-shadow: var(--shadow-soft);
+
+  &[open] {
+    animation: rise 0.35s var(--ease);
+  }
+
+  &::backdrop {
+    background: rgba(37, 33, 36, 0.45);
+  }
+
+  // Phones: a sheet attached to the bottom edge.
+  @include below(sm) {
+    width: 100vw;
+    margin: auto 0 0;
+    padding: var(--space-5) var(--gutter) max(var(--space-5), env(safe-area-inset-bottom));
+  }
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+}
+
+.head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-4);
+
+  h2 {
+    margin-top: var(--space-1);
+    font-size: var(--fs-h3);
+  }
+}
+
+.close {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin: -10px -12px 0 0;
+  color: var(--ink-soft);
+
+  &:hover:not(:disabled) {
+    color: var(--charcoal);
+  }
+}
+
+.product {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  margin-block: var(--space-4) var(--space-5);
+  padding: var(--space-3);
+  background: var(--ivory);
+
+  img {
+    flex-shrink: 0;
+    width: 64px;
+    height: 80px;
+    object-fit: cover;
+    background: var(--silver-mist);
+  }
+
+  div {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+  }
+
+  strong {
+    font-weight: 500;
+    line-height: 1.35;
+    overflow-wrap: anywhere;
+  }
+}
+
+.product__meta {
+  font-size: var(--fs-xs);
+  color: var(--rose-deep);
+}
+
+.product__price {
+  font-size: var(--fs-sm);
+}
+
+form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.address {
+  line-height: 1.5;
+  resize: vertical;
+}
+
+.note {
+  font-size: var(--fs-xs);
+  text-align: center;
+  color: var(--ink-soft);
+}

@@ -8,6 +8,16 @@ export const ADMIN_ROUTES: Routes = [
     loadComponent: () => import('./dashboard/dashboard').then((m) => m.DashboardPage),
   },
   {
+    path: 'orders',
+    title: 'შეკვეთები',
+    loadComponent: () => import('./orders/orders').then((m) => m.AdminOrdersPage),
+  },
+  {
+    path: 'orders/:id',
+    title: 'შეკვეთის დეტალები',
+    loadComponent: () => import('./order-detail/order-detail').then((m) => m.OrderDetailPage),
+  },
+  {
     path: 'products',
     title: 'პროდუქტები',
     loadComponent: () => import('./products/products').then((m) => m.AdminProductsPage),

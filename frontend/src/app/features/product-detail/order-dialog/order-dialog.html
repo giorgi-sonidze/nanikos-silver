@@ -1,0 +1,110 @@
+<dialog #dialog aria-labelledby="order-title" (cancel)="onCancel($event)" (close)="closed.emit()">
+  <header class="head">
+    <div>
+      <p class="eyebrow">Naniko's Silver</p>
+      <h2 id="order-title">შეკვეთის გაფორმება</h2>
+    </div>
+    <button
+      type="button"
+      class="close"
+      aria-label="დახურვა"
+      [disabled]="submitting()"
+      (click)="close()"
+    >
+      <app-icon name="close" [size]="22" />
+    </button>
+  </header>
+
+  <div class="product">
+    <img [src]="product().imageUrl ?? fallback" alt="" (error)="onImageError($event)" />
+    <div>
+      @if (product().categoryName) {
+        <span class="product__meta">{{ product().categoryName }}</span>
+      }
+      <strong>{{ product().name }}</strong>
+      <span class="product__price">{{ product().price | gel }}</span>
+    </div>
+  </div>
+
+  <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+    <div class="field">
+      <label class="field__label" for="order-name">სახელი და გვარი <span class="req">*</span></label>
+      <input
+        id="order-name"
+        class="input"
+        formControlName="name"
+        autocomplete="name"
+        maxlength="150"
+        [class.is-invalid]="invalid('name')"
+        [attr.aria-invalid]="invalid('name')"
+        aria-describedby="order-name-error"
+      />
+      @if (invalid('name')) {
+        <span id="order-name-error" class="field__error">
+          {{ blank('name') ? 'სახელი და გვარი სავალდებულოა.' : 'შეიყვანეთ სწორი სახელი და გვარი.' }}
+        </span>
+      }
+    </div>
+
+    <div class="field">
+      <label class="field__label" for="order-phone">ტელეფონის ნომერი <span class="req">*</span></label>
+      <input
+        id="order-phone"
+        type="tel"
+        class="input"
+        formControlName="phone"
+        autocomplete="tel"
+        maxlength="30"
+        placeholder="599 12 34 56"
+        [class.is-invalid]="invalid('phone')"
+        [attr.aria-invalid]="invalid('phone')"
+        aria-describedby="order-phone-error"
+      />
+      @if (invalid('phone')) {
+        <span id="order-phone-error" class="field__error">
+          {{
+            blank('phone')
+              ? 'ტელეფონის ნომერი სავალდებულოა.'
+              : 'შეიყვანეთ სწორი ტელეფონის ნომერი, მაგ.: 599 12 34 56.'
+          }}
+        </span>
+      }
+    </div>
+
+    <div class="field">
+      <label class="field__label" for="order-address">მისამართი <span class="req">*</span></label>
+      <textarea
+        id="order-address"
+        class="input address"
+        formControlName="address"
+        autocomplete="street-address"
+        rows="2"
+        maxlength="500"
+        placeholder="ქალაქი, ქუჩა, სახლის და ბინის ნომერი"
+        [class.is-invalid]="invalid('address')"
+        [attr.aria-invalid]="invalid('address')"
+        aria-describedby="order-address-error"
+      ></textarea>
+      @if (invalid('address')) {
+        <span id="order-address-error" class="field__error">
+          {{ blank('address') ? 'მისამართი სავალდებულოა.' : 'შეიყვანეთ სრული მისამართი.' }}
+        </span>
+      }
+    </div>
+
+    @if (serverError()) {
+      <p class="alert alert--error" role="alert">{{ serverError() }}</p>
+    }
+
+    <button type="submit" class="btn btn--rose btn--block" [disabled]="submitting()">
+      @if (submitting()) {
+        <span class="a-spinner" aria-hidden="true"></span> იგზავნება…
+      } @else {
+        შეკვეთის გაგზავნა
+      }
+    </button>
+    <p class="note">
+      გადახდა ახლა არ ხდება. დაგიკავშირდებით მითითებულ ნომერზე და შევათანხმებთ დეტალებს.
+    </p>
+  </form>
+</dialog>

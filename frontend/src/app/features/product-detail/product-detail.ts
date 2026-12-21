@@ -21,10 +21,11 @@ import { EmptyState } from '../../shared/components/empty-state/empty-state';
 import { Icon } from '../../shared/components/icon/icon';
 import { ProductCard } from '../../shared/components/product-card/product-card';
 import { GelPipe } from '../../shared/pipes/price.pipe';
+import { OrderDialog } from './order-dialog/order-dialog';
 
 @Component({
   selector: 'app-product-detail-page',
-  imports: [RouterLink, GelPipe, ProductCard, ContactActions, EmptyState, Icon],
+  imports: [RouterLink, GelPipe, ProductCard, ContactActions, EmptyState, Icon, OrderDialog],
   templateUrl: './product-detail.html',
   styleUrl: './product-detail.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -43,6 +44,7 @@ export class ProductDetailPage {
   protected readonly notFound = signal(false);
   protected readonly error = signal(false);
   protected readonly activeImage = signal(0);
+  protected readonly ordering = signal(false);
 
   protected readonly gallery = computed(() => {
     const p = this.product();
@@ -76,6 +78,7 @@ export class ProductDetailPage {
     this.error.set(false);
     this.notFound.set(false);
     this.activeImage.set(0);
+    this.ordering.set(false);
     this.related.set([]);
 
     if (!Number.isInteger(id) || id <= 0) {

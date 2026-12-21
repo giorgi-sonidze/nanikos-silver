@@ -200,6 +200,11 @@
   margin-top: var(--space-3);
 }
 
+.order__cta {
+  min-height: 54px;
+  font-size: var(--fs-base);
+}
+
 .order__note {
   font-size: var(--fs-xs);
   color: var(--ink-muted);

@@ -1,0 +1,115 @@
+<header class="a-page-head">
+  <div>
+    <h1>შეკვეთები</h1>
+    <p>სულ {{ orders().length }} შეკვეთა</p>
+  </div>
+  <button type="button" class="btn btn--outline btn--sm" (click)="load()" [disabled]="loading()">
+    განახლება
+  </button>
+</header>
+
+<section class="a-card">
+  <div class="filters">
+    <label class="search">
+      <span class="visually-hidden">ძიება</span>
+      <app-icon name="search" [size]="18" />
+      <input
+        type="search"
+        class="input"
+        placeholder="ძიება სახელით ან ტელეფონით…"
+        [value]="search()"
+        (input)="search.set($any($event.target).value)"
+      />
+    </label>
+    <label>
+      <span class="visually-hidden">სტატუსი</span>
+      <select class="select" (change)="statusFilter.set($any($event.target).value)">
+        <option value="">ყველა სტატუსი</option>
+        @for (s of statuses(); track s.value) {
+          <option [value]="s.value">{{ s.label }} ({{ s.count }})</option>
+        }
+      </select>
+    </label>
+  </div>
+
+  @if (loading()) {
+    <div class="a-loading"><span class="a-spinner"></span> იტვირთება…</div>
+  } @else if (error()) {
+    <app-empty-state icon="alert" tone="error" title="ჩატვირთვა ვერ მოხერხდა" [message]="error()!">
+      <button type="button" class="btn btn--outline btn--sm" (click)="load()">თავიდან ცდა</button>
+    </app-empty-state>
+  } @else if (orders().length === 0) {
+    <app-empty-state
+      icon="bag"
+      title="შეკვეთები ჯერ არ არის"
+      message="საიტიდან გამოგზავნილი შეკვეთები აქ გამოჩნდება."
+    />
+  } @else if (filtered().length === 0) {
+    <app-empty-state icon="search" title="შედეგი ვერ მოიძებნა" message="შეცვალეთ ძიების პარამეტრები." />
+  } @else {
+    <!-- One list for every screen size: stacked cards on phones, columns from xl up. -->
+    <div role="table" aria-label="შეკვეთები">
+      <div class="row row--head" role="row">
+        <span role="columnheader">№</span>
+        <span role="columnheader">სამკაული</span>
+        <span role="columnheader">მომხმარებელი</span>
+        <span role="columnheader">მისამართი</span>
+        <span role="columnheader">თარიღი</span>
+        <span role="columnheader">სტატუსი</span>
+        <span role="columnheader"><span class="visually-hidden">მოქმედებები</span></span>
+      </div>
+      @for (o of filtered(); track o.id) {
+        <div class="row" role="row" [class.is-busy]="busyId() === o.id">
+          <div class="id" role="cell">
+            <a [routerLink]="['/admin/orders', o.id]">№{{ o.id }}</a>
+          </div>
+          <div class="product" role="cell">
+            <img class="a-thumb" [src]="o.productImageUrl ?? fallback" alt="" loading="lazy" />
+            <div>
+              <a [routerLink]="['/admin/orders', o.id]" class="name">{{ o.productName }}</a>
+              <span class="meta">
+                {{ o.productPrice | gel }}
+                @if (o.productId === null) {
+                  · პროდუქტი წაშლილია
+                }
+              </span>
+            </div>
+          </div>
+          <div class="customer" role="cell">
+            <span class="name">{{ o.customerName }}</span>
+            <a class="phone" [href]="'tel:' + o.customerPhone">{{ formatPhone(o.customerPhone) }}</a>
+          </div>
+          <div class="address" role="cell">{{ o.customerAddress }}</div>
+          <div class="date" role="cell">{{ o.createdAt | date: 'dd.MM.yyyy HH:mm' }}</div>
+          <div class="status" role="cell">
+            <select
+              #status
+              [class]="'a-status a-status--' + o.status"
+              [disabled]="busyId() === o.id"
+              (change)="setStatus(o, status)"
+              [attr.aria-label]="'შეკვეთა №' + o.id + ' — სტატუსი'"
+            >
+              @for (s of statuses(); track s.value) {
+                <option [value]="s.value" [selected]="s.value === o.status">{{ s.label }}</option>
+              }
+            </select>
+          </div>
+          <div class="actions" role="cell">
+            <a class="a-icon-btn" [routerLink]="['/admin/orders', o.id]" aria-label="დეტალები">
+              <app-icon name="eye" [size]="16" />
+            </a>
+            <button
+              type="button"
+              class="a-icon-btn a-icon-btn--danger"
+              (click)="remove(o)"
+              [disabled]="busyId() === o.id"
+              aria-label="წაშლა"
+            >
+              <app-icon name="trash" [size]="16" />
+            </button>
+          </div>
+        </div>
+      }
+    </div>
+  }
+</section>

@@ -1,0 +1,93 @@
+<a routerLink="/admin/orders" class="back">
+  <app-icon name="arrowLeft" [size]="16" /> ყველა შეკვეთა
+</a>
+
+@if (loading()) {
+  <div class="a-card a-loading"><span class="a-spinner"></span> იტვირთება…</div>
+} @else if (notFound()) {
+  <section class="a-card">
+    <app-empty-state icon="search" title="შეკვეთა ვერ მოიძებნა" message="შესაძლოა ის უკვე წაშლილია." />
+  </section>
+} @else if (error()) {
+  <section class="a-card">
+    <app-empty-state icon="alert" tone="error" title="ჩატვირთვა ვერ მოხერხდა" [message]="error()!">
+      <button type="button" class="btn btn--outline btn--sm" (click)="load()">თავიდან ცდა</button>
+    </app-empty-state>
+  </section>
+} @else if (order(); as o) {
+  <header class="a-page-head">
+    <div>
+      <h1>შეკვეთა №{{ o.id }}</h1>
+      <p>მიღებულია {{ o.createdAt | date: 'dd.MM.yyyy HH:mm' }}</p>
+    </div>
+    <span [class]="'a-status a-status--' + o.status">{{ statusLabel(o.status) }}</span>
+  </header>
+
+  <div class="layout">
+    <section class="a-card">
+      <div class="a-card__head"><h2>მომხმარებელი</h2></div>
+      <dl class="a-card__body details">
+        <div>
+          <dt>სახელი და გვარი</dt>
+          <dd>{{ o.customerName }}</dd>
+        </div>
+        <div>
+          <dt>ტელეფონის ნომერი</dt>
+          <dd>
+            <a class="btn btn--outline btn--sm" [href]="'tel:' + o.customerPhone">
+              <app-icon name="phone" [size]="16" /> {{ formatPhone(o.customerPhone) }}
+            </a>
+          </dd>
+        </div>
+        <div>
+          <dt>მისამართი</dt>
+          <dd>{{ o.customerAddress }}</dd>
+        </div>
+      </dl>
+    </section>
+
+    <section class="a-card">
+      <div class="a-card__head"><h2>შეკვეთილი სამკაული</h2></div>
+      <div class="a-card__body product">
+        <img [src]="o.productImageUrl ?? fallback" [alt]="o.productName" />
+        <div>
+          <strong>{{ o.productName }}</strong>
+          <span>{{ o.productPrice | gel }}</span>
+          <span class="hint">ფასი შეკვეთის მომენტში</span>
+          @if (o.productId !== null) {
+            <a class="link-underline" [routerLink]="['/product', o.productId]" target="_blank">
+              საიტზე ნახვა <app-icon name="external" [size]="14" />
+            </a>
+          } @else {
+            <span class="hint">პროდუქტი კატალოგიდან წაშლილია</span>
+          }
+        </div>
+      </div>
+    </section>
+
+    <section class="a-card wide">
+      <div class="a-card__head">
+        <h2>სტატუსის შეცვლა</h2>
+        <span class="hint">ბოლო ცვლილება: {{ o.updatedAt | date: 'dd.MM.yyyy HH:mm' }}</span>
+      </div>
+      <div class="a-card__body statuses" role="group" aria-label="სტატუსის შეცვლა">
+        @for (s of statuses; track s.value) {
+          <button
+            type="button"
+            class="btn btn--sm"
+            [class.btn--outline]="s.value !== o.status"
+            [attr.aria-pressed]="s.value === o.status"
+            [disabled]="busy()"
+            (click)="setStatus(o, s.value)"
+          >
+            {{ s.label }}
+          </button>
+        }
+      </div>
+    </section>
+  </div>
+
+  <button type="button" class="delete" [disabled]="busy()" (click)="remove(o)">
+    <app-icon name="trash" [size]="16" /> შეკვეთის წაშლა
+  </button>
+}

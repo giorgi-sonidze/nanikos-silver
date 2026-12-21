@@ -99,13 +99,21 @@
         }
 
         <div class="order">
-          <app-contact-actions />
+          <button type="button" class="btn btn--rose btn--block order__cta" (click)="ordering.set(true)">
+            <app-icon name="bag" [size]="18" /> შეუკვეთე
+          </button>
           <p class="order__note">
-            ონლაინ გადახდა არ ხორციელდება — შეკვეთისთვის დაგვიკავშირდით და მოგაწვდით ყველა დეტალს.
+            ონლაინ გადახდა არ ხორციელდება — შეკვეთის გაგზავნის შემდეგ დაგიკავშირდებით და მოგაწვდით
+            ყველა დეტალს.
           </p>
+          <app-contact-actions primaryLabel="მოგვწერეთ" [outline]="true" />
         </div>
       </div>
     </article>
+
+    @if (ordering()) {
+      <app-order-dialog [product]="p" (closed)="ordering.set(false)" />
+    }
 
     @if (related().length) {
       <section class="related" aria-labelledby="related-title">

@@ -41,6 +41,7 @@ export class AdminLayout {
   protected readonly navOpen = signal(false);
   protected readonly nav: AdminNavItem[] = [
     { label: 'მთავარი პანელი', path: '/admin', icon: 'grid', exact: true },
+    { label: 'შეკვეთები', path: '/admin/orders', icon: 'bag' },
     { label: 'პროდუქტები', path: '/admin/products', icon: 'tag' },
     { label: 'კატეგორიები', path: '/admin/categories', icon: 'sparkle' },
   ];

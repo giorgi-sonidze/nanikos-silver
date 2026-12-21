@@ -16,7 +16,9 @@ import { Observable, delay, of, throwError } from 'rxjs';
 
 import { API_BASE_URL } from '../config/api.config';
 import { LookupItem } from '../models/lookup.model';
+import { ORDER_STATUSES, OrderDto, OrderPayload, OrderStatus } from '../models/order.model';
 import { ProductDto } from '../models/product.model';
+import { normalizePhone } from '../utils/phone';
 import {
   MOCK_GENDER_TYPES,
   MOCK_JEWELRY_TYPES,
@@ -30,8 +32,10 @@ const LATENCY_MS = 350;
 const db = {
   jewelryTypes: [...MOCK_JEWELRY_TYPES],
   products: buildMockProducts(),
+  orders: [] as OrderDto[],
   nextTypeId: MOCK_JEWELRY_TYPES.length + 1,
   nextProductId: 100,
+  nextOrderId: 1,
 };
 
 function ok<T>(body: T, status = 200): Observable<HttpResponse<T>> {
@@ -100,7 +104,9 @@ export const mockBackendInterceptor: HttpInterceptorFn = (req, next) => {
   const method = req.method;
   const idMatch = /\/(\d+)$/.exec(path);
   const id = idMatch ? Number(idMatch[1]) : null;
-  const needsAuth = method !== 'GET' && path !== '/auth/login';
+  const isOrders = path.startsWith('/orders');
+  const isNewOrder = path === '/orders' && method === 'POST';
+  const needsAuth = (method !== 'GET' || isOrders) && path !== '/auth/login' && !isNewOrder;
 
   if (needsAuth && !isAuthorized(req)) {
     return fail(req.url, 401, 'ავტორიზაცია აუცილებელია');
@@ -216,7 +222,62 @@ export const mockBackendInterceptor: HttpInterceptorFn = (req, next) => {
 
     if (method === 'DELETE') {
       db.products = db.products.filter((p) => p.id !== id);
+      db.orders = db.orders.map((o) =>
+        o.product_id === id ? { ...o, product_id: null, product_image_url: null } : o,
+      );
       return ok({ message: 'პროდუქტი წარმატებით წაიშალა' });
+    }
+  }
+
+  // ---- Orders ----
+  if (isOrders) {
+    if (isNewOrder) {
+      const body = req.body as OrderPayload;
+      const phone = normalizePhone(body.customer_phone);
+      if (!body.customer_name || !phone || !body.customer_address) {
+        return fail(req.url, 400, 'შეავსეთ ყველა სავალდებულო ველი');
+      }
+      const product = db.products.find((p) => p.id === body.product_id);
+      if (!product) return fail(req.url, 404, 'პროდუქტი ვერ მოიძებნა');
+      const now = new Date().toISOString();
+      const created: OrderDto = {
+        id: db.nextOrderId++,
+        product_id: product.id,
+        product_name: product.name,
+        product_price: product.price,
+        product_image_url: product.image_url,
+        customer_name: body.customer_name,
+        customer_phone: phone,
+        customer_address: body.customer_address,
+        status: 'pending',
+        created_at: now,
+        updated_at: now,
+      };
+      db.orders = [created, ...db.orders];
+      return ok({ message: 'შეკვეთა წარმატებით გაიგზავნა' }, 201);
+    }
+
+    if (path === '/orders' && method === 'GET') return ok(db.orders);
+
+    const orderId = Number(path.split('/')[2]);
+    const order = db.orders.find((o) => o.id === orderId);
+    if (!order) return fail(req.url, 404, 'შეკვეთა ვერ მოიძებნა');
+
+    if (method === 'GET') return ok(order);
+
+    if (method === 'PUT' && path.endsWith('/status')) {
+      const { status } = req.body as { status: OrderStatus };
+      if (!ORDER_STATUSES.some((s) => s.value === status)) {
+        return fail(req.url, 400, 'არასწორი სტატუსი');
+      }
+      const updated = { ...order, status, updated_at: new Date().toISOString() };
+      db.orders = db.orders.map((o) => (o.id === orderId ? updated : o));
+      return ok(updated);
+    }
+
+    if (method === 'DELETE') {
+      db.orders = db.orders.filter((o) => o.id !== orderId);
+      return ok({ message: 'შეკვეთა წარმატებით წაიშალა' });
     }
   }
 

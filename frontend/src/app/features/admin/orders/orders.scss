@@ -1,0 +1,157 @@
+@use 'mixins' as *;
+
+.filters {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-4) var(--space-5);
+  border-bottom: 1px solid var(--line);
+
+  @include mq(md) {
+    grid-template-columns: minmax(0, 1fr) 240px;
+  }
+}
+
+.search {
+  position: relative;
+
+  app-icon {
+    position: absolute;
+    left: 0.85rem;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--ink-muted);
+  }
+
+  .input {
+    padding-left: 2.6rem;
+  }
+}
+
+.row {
+  display: grid;
+  grid-template:
+    'id date'
+    'product product'
+    'customer customer'
+    'address address'
+    'status actions' / 1fr auto;
+  gap: var(--space-3) var(--space-4);
+  align-items: center;
+  padding: var(--space-4) var(--space-5);
+  font-size: var(--fs-sm);
+  border-bottom: 1px solid var(--line);
+
+  &:last-child {
+    border-bottom: 0;
+  }
+
+  > * {
+    min-width: 0;
+  }
+
+  @include mq(xl) {
+    grid-template: none;
+    grid-template-columns: 52px minmax(0, 1.5fr) minmax(0, 1.1fr) minmax(0, 1.3fr) 84px 164px 84px;
+
+    > * {
+      grid-area: auto;
+    }
+
+    &:not(.row--head):hover {
+      background: #fcf9f9;
+    }
+  }
+}
+
+.row--head {
+  display: none;
+
+  @include mq(xl) {
+    display: grid;
+    padding-block: var(--space-3);
+    font-size: 0.72rem;
+    font-weight: 500;
+    letter-spacing: 0.06em;
+    color: var(--ink-soft);
+    background: #fbf8f8;
+  }
+}
+
+.is-busy {
+  opacity: 0.55;
+  pointer-events: none;
+}
+
+.id {
+  grid-area: id;
+  font-weight: 600;
+}
+
+.product {
+  grid-area: product;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+
+  > div {
+    min-width: 0;
+  }
+}
+
+.customer {
+  grid-area: customer;
+}
+
+.name {
+  display: block;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.id a:hover,
+a.name:hover {
+  color: var(--rose-accent);
+}
+
+.meta {
+  font-size: var(--fs-xs);
+  color: var(--ink-soft);
+}
+
+.phone {
+  display: inline-block;
+  padding-block: 2px;
+  color: var(--rose-deep);
+  white-space: nowrap;
+
+  &:hover {
+    text-decoration: underline;
+  }
+}
+
+/* Long addresses are cut here; the order's own page shows the full text. */
+.address {
+  grid-area: address;
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  color: var(--ink-soft);
+  overflow-wrap: anywhere;
+}
+
+.date {
+  grid-area: date;
+  color: var(--ink-soft);
+}
+
+.status {
+  grid-area: status;
+}
+
+.actions {
+  grid-area: actions;
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-2);
+}
