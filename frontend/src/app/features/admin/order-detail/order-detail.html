@@ -54,17 +54,21 @@
           <strong>{{ o.productName }}</strong>
           <span>{{ o.productPrice | gel }}</span>
           <span class="hint">ფასი შეკვეთის მომენტში</span>
-          @if (o.productId !== null && o.productIsSold) {
+          @if (o.productId !== null && o.productStockQuantity === 0) {
             <span class="a-pill a-pill--sold">გაყიდულია</span>
             <a class="link-underline" [routerLink]="['/admin/products', o.productId, 'edit']">
               პროდუქტის ნახვა <app-icon name="arrow" [size]="14" />
             </a>
           } @else if (o.productId !== null) {
+            <span class="a-pill a-pill--stock">მარაგშია: {{ o.productStockQuantity }} ცალი</span>
             <a class="link-underline" [routerLink]="['/product', o.productId]" target="_blank">
               საიტზე ნახვა <app-icon name="external" [size]="14" />
             </a>
           } @else {
             <span class="hint">პროდუქტი კატალოგიდან წაშლილია</span>
+          }
+          @if (o.stockDeductedAt) {
+            <span class="hint">მარაგიდან ჩამოიწერა {{ o.stockDeductedAt | date: 'dd.MM.yyyy HH:mm' }}</span>
           }
         </div>
       </div>

@@ -22,7 +22,7 @@ export class WishlistPage {
   private readonly products = signal<Product[]>([]);
   protected readonly loading = signal(true);
   protected readonly error = signal(false);
-  /** Saved products that were sold or deleted since the last visit. */
+  /** Saved products that sold out or were deleted since the last visit. */
   protected readonly gone = signal(0);
 
   protected readonly skeletons = computed(() => this.wishlist.ids().slice(0, 4));

@@ -25,6 +25,18 @@ import { Icon } from '../../../shared/components/icon/icon';
 /** Mirrors backend/src/middleware/upload.js */
 const ALLOWED_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 const MAX_FILE_BYTES = 5 * 1024 * 1024;
+/** Mirrors backend/src/controllers/products.controller.js */
+const MAX_STOCK = 999999;
+
+/** New products need at least one piece; an existing one may be set to zero (sold out). */
+function stockValidators(min: number) {
+  return [
+    Validators.required,
+    Validators.min(min),
+    Validators.max(MAX_STOCK),
+    Validators.pattern(/^\d+$/),
+  ];
+}
 
 @Component({
   selector: 'app-product-form-page',
@@ -42,6 +54,7 @@ export class ProductFormPage {
   /** Route param — present only on `products/:id/edit`. */
   readonly id = input<string>();
 
+  protected readonly maxStock = MAX_STOCK;
   protected readonly isEdit = computed(() => !!this.id());
   protected readonly lookups = signal<LookupsResponse | null>(null);
   protected readonly lookupsError = signal(false);
@@ -62,6 +75,7 @@ export class ProductFormPage {
     name: ['', [Validators.required, Validators.maxLength(255)]],
     jewelery_type_id: [null as number | null, [Validators.required]],
     price: [null as number | null, [Validators.required, Validators.min(0), Validators.max(99999999)]],
+    stock_quantity: [null as number | null, stockValidators(1)],
     description: [''],
     metal_type_id: [null as number | null],
     purity_id: [null as number | null],
@@ -89,10 +103,12 @@ export class ProductFormPage {
     this.api.adminGet(id).subscribe({
       next: (p) => {
         this.existing.set(p);
+        this.form.controls.stock_quantity.setValidators(stockValidators(0));
         this.form.reset({
           name: p.name,
           jewelery_type_id: p.categoryId,
           price: p.price,
+          stock_quantity: p.stockQuantity,
           description: p.description ?? '',
           metal_type_id: p.metalTypeId,
           purity_id: p.purityId,
@@ -181,11 +197,16 @@ export class ProductFormPage {
       purity_id: v.purity_id ? Number(v.purity_id) : null,
       gender_id: v.gender_id ? Number(v.gender_id) : null,
       is_featured: !!v.is_featured,
+      stock_quantity: Number(v.stock_quantity),
     };
 
     const existing = this.existing();
+    const changes: Partial<ProductPayload> = { ...payload };
+    // An untouched quantity is not sent: an order may have reduced it since the form was opened.
+    if (payload.stock_quantity === existing?.stockQuantity) delete changes.stock_quantity;
+
     const request$ = existing
-      ? this.api.update(existing.id, payload, this.file())
+      ? this.api.update(existing.id, changes, this.file())
       : this.api.create(payload, this.file());
 
     this.saving.set(true);

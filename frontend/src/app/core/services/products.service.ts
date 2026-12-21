@@ -29,8 +29,7 @@ export function toProduct(dto: ProductDto): Product {
     genderId: dto.gender_id,
     genderName: dto.gender_name,
     isFeatured: dto.is_featured === true || Number(dto.is_featured) === 1,
-    isSold: Number(dto.is_sold) === 1,
-    soldAt: dto.sold_at ? new Date(dto.sold_at) : null,
+    stockQuantity: dto.stock_quantity,
     createdAt: new Date(dto.created_at),
   };
 }
@@ -66,12 +65,12 @@ export class ProductsService {
       .pipe(map((rows) => rows.map(toProduct)));
   }
 
-  /** Fails with 410 when the product has been sold. */
+  /** Fails with 410 when the product is sold out. */
   get(id: number): Observable<Product> {
     return this.http.get<ProductDto>(API.products.one(id)).pipe(map(toProduct));
   }
 
-  /** Every product, sold ones included. Requires an admin session. */
+  /** Every product, sold-out ones included. Requires an admin session. */
   adminList(): Observable<Product[]> {
     return this.http
       .get<ProductDto[]>(API.products.adminList)
@@ -97,12 +96,6 @@ export class ProductsService {
 
   setFeatured(id: number, featured: boolean): Observable<Product> {
     return this.update(id, { is_featured: featured });
-  }
-
-  setSold(id: number, sold: boolean): Observable<Product> {
-    return this.http
-      .put<ProductDto>(API.products.sold(id), { is_sold: sold })
-      .pipe(map(toProduct));
   }
 
   delete(id: number): Observable<MessageResponse> {

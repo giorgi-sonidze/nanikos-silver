@@ -13,11 +13,12 @@ function toOrder(dto: OrderDto): Order {
     productName: dto.product_name,
     productPrice: Number(dto.product_price) || 0,
     productImageUrl: resolveMediaUrl(dto.product_image_url),
-    productIsSold: dto.product_is_sold === 1,
+    productStockQuantity: dto.product_stock_quantity,
     customerName: dto.customer_name,
     customerPhone: dto.customer_phone,
     customerAddress: dto.customer_address,
     status: dto.status,
+    stockDeductedAt: dto.stock_deducted_at ? new Date(dto.stock_deducted_at) : null,
     createdAt: new Date(dto.created_at),
     updatedAt: new Date(dto.updated_at),
   };

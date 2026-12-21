@@ -234,7 +234,7 @@ All features except login require a signed-in administrator. There is one role w
 | Delete product | Confirmation; also deletes the photo | `DELETE /products/:id` | `products`, disk | Working |
 | Categories | Add, rename inline, delete; deletion blocked while products use the category | `/lookups/jewelry-types` | `jewelery_type` | Working |
 
-**What administrators cannot change in the panel:** metals, purities, genders, contact details, social links, page text, decorative and category photos, stock, administrator accounts and passwords.
+**What administrators cannot change in the panel:** metals, purities, genders, contact details, social links, page text, decorative and category photos, administrator accounts and passwords.
 
 ## 9. API Documentation and Endpoint Inventory
 
@@ -362,7 +362,7 @@ sequenceDiagram
 1. **Arrives at Home.** Sees the brand introduction, featured products, categories, new arrivals, brand story, Instagram grid and contact details.
 2. **Enters the catalogue** from a button, the menu or a category tile. A category tile opens the catalogue already filtered.
 3. **Narrows the choice** with tabs, filters, search and sorting. The result count updates, and the address can be shared.
-4. **Opens a product** to see its photo, price, description, specifications and related pieces. Stock and size are not shown; the page asks visitors to enquire.
+4. **Opens a product** to see its photo, price, description, specifications and related pieces. Size is not shown; the page asks visitors to enquire.
 5. **Tries to order** by pressing the Instagram or Facebook button. **At present this opens the platform's home page, not the brand's profile**, so the journey stops here.
 
 ### Administrator
@@ -401,7 +401,7 @@ Tracing every frontend call to its route found **no call without a matching endp
 | About page | 🟡 Placeholder text |
 | Contact details, social and order links | 🔴 Placeholder |
 | Instagram section | 🔴 Static placeholder |
-| Stock management | ⚪ Not implemented; the admin form says so |
+| Stock management | ✅ Quantity per product, edited in the product form. Sending an order takes one piece; at zero the product leaves the public site |
 | Cart, payment, orders, customer accounts | ⚪ Not implemented; ordering is by contact |
 
 "Functional" means the full path was confirmed in code. Behaviour against the real database was not tested.
@@ -430,7 +430,7 @@ Tracing every frontend call to its route found **no call without a matching endp
 2. A way to create administrators and change passwords
 3. Management of metals, purities and genders
 4. Editable contact details and social links
-5. Stock or availability status
+5. Low-stock alerts
 6. Multiple photos, and removing a photo without replacing it
 7. Search-engine basics: per-product descriptions, social previews, sitemap
 8. Automated tests
@@ -505,4 +505,4 @@ The project is a well-built catalogue that is close to launch in functionality b
 4. **Fix admin session expiry** (M1).
 5. **Finish the content:** the brand's own photos and About text.
 6. **Clean up and protect:** remove the committed `node_modules`, back up photos, add tests for login and product management.
-7. **Then extend:** stock status, several photos per product, editable contact details, search-engine support.
+7. **Then extend:** several photos per product, editable contact details, search-engine support.

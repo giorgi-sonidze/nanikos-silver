@@ -8,6 +8,8 @@ const products = require('./products.data');
 const IMAGES_DIR = path.join(__dirname, 'images');
 const UPLOADS_DIR = path.join(__dirname, '../uploads');
 const PURITY = '925';
+// The real quantities are not known here; administrators set them in the panel.
+const INITIAL_STOCK = 1;
 
 const uploadName = (image) => `seed-${image}`;
 
@@ -73,8 +75,8 @@ async function seed() {
       await conn.query(
         `
         INSERT INTO products
-          (name, jewelery_type_id, price, description, image_url, metal_type_id, purity_id, gender_id, is_featured, weight_grams)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+          (name, jewelery_type_id, price, description, image_url, metal_type_id, purity_id, gender_id, is_featured, weight_grams, stock_quantity)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         `,
         [
           p.name,
@@ -87,6 +89,7 @@ async function seed() {
           genderId,
           p.featured ? 1 : 0,
           p.weight,
+          INITIAL_STOCK,
         ]
       );
       created += 1;

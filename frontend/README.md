@@ -37,14 +37,13 @@ npm run build        # production build → dist/frontend/browser
 
 ## Needs backend support (not faked in the UI)
 
-1. **Availability / stock:** there's no column or field for it. The product page shows "ask us about stock", and the admin form explains why the field is missing.
-2. **Multiple images per product:** only a single `image_url` is stored. The gallery UI already accepts several images.
-3. **Removing a product photo without uploading a new one:** not possible through the API.
-4. **Search, sorting and pagination:** not in the API, so they run on the client over the full product list.
-5. **Contact details and social links:** there's no endpoint. They live in `src/app/core/config/site-content.ts`, and every placeholder there is marked `TODO`.
-6. **Admin accounts:** there's no seed or registration endpoint. An admin row (bcrypt hash) has to be inserted into `admins` by hand.
-7. **Configuration:** `.env.example` is empty and there's no SQL schema in the repo. The backend needs `DB_*`, `JWT_SECRET`, and optionally `PORT`, `CLIENT_URL` and `JWT_EXPIRES_IN`.
-8. **Possible data loss on update:** in `updateProduct`, the old image file is deleted *before* the DB update runs. If that update fails, the product points at a file that no longer exists.
+1. **Multiple images per product:** only a single `image_url` is stored. The gallery UI already accepts several images.
+2. **Removing a product photo without uploading a new one:** not possible through the API.
+3. **Search, sorting and pagination:** not in the API, so they run on the client over the full product list.
+4. **Contact details and social links:** there's no endpoint. They live in `src/app/core/config/site-content.ts`, and every placeholder there is marked `TODO`.
+5. **Admin accounts:** there's no seed or registration endpoint. An admin row (bcrypt hash) has to be inserted into `admins` by hand.
+6. **Configuration:** `.env.example` is empty and there's no SQL schema in the repo. The backend needs `DB_*`, `JWT_SECRET`, and optionally `PORT`, `CLIENT_URL` and `JWT_EXPIRES_IN`.
+7. **Possible data loss on update:** in `updateProduct`, the old image file is deleted *before* the DB update runs. If that update fails, the product points at a file that no longer exists.
 
 ## Structure
 

@@ -18,8 +18,7 @@ export interface ProductDto {
   gender_id: number | null;
   gender_name: string | null;
   is_featured: number | boolean;
-  is_sold: number | boolean;
-  sold_at: string | null;
+  stock_quantity: number;
   created_at: string;
 }
 
@@ -45,9 +44,8 @@ export interface Product {
   genderId: number | null;
   genderName: string | null;
   isFeatured: boolean;
-  /** Sold products are only ever returned by the admin endpoints. */
-  isSold: boolean;
-  soldAt: Date | null;
+  /** Pieces available. Sold-out products (0) are only ever returned by the admin endpoints. */
+  stockQuantity: number;
   createdAt: Date;
 }
 
@@ -73,6 +71,7 @@ export interface ProductPayload {
   purity_id: number | null;
   gender_id: number | null;
   is_featured: boolean;
+  stock_quantity: number;
 }
 
 export interface MessageResponse {

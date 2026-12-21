@@ -21,6 +21,15 @@ function parseFeatured(val, fallback = 0) {
   return val === true || val === 'true' || val === 1 || val === '1' ? 1 : 0;
 }
 
+const MAX_STOCK = 999999;
+
+// Accepts whole numbers only, as a number or as form text. Returns null when invalid.
+function parseStock(val) {
+  if (typeof val !== 'number' && typeof val !== 'string') return null;
+  if (!/^\d{1,6}$/.test(String(val))) return null;
+  return Number(val);
+}
+
 const BASE_SELECT = `
   SELECT
     p.id,
@@ -37,8 +46,7 @@ const BASE_SELECT = `
     p.gender_id,
     gt.name AS gender_name,
     p.is_featured,
-    p.is_sold,
-    p.sold_at,
+    p.stock_quantity,
     p.created_at
   FROM products p
   LEFT JOIN jewelery_type jt ON p.jewelery_type_id = jt.id
@@ -47,8 +55,8 @@ const BASE_SELECT = `
   LEFT JOIN gender_type gt ON p.gender_id = gt.id
 `;
 
-// Public listings never include sold products; the admin panel lists everything.
-async function listProducts(req, res, next, includeSold) {
+// Public listings never include sold-out products; the admin panel lists everything.
+async function listProducts(req, res, next, includeSoldOut) {
   try {
     const {
       jeweleryTypeId,
@@ -61,7 +69,7 @@ async function listProducts(req, res, next, includeSold) {
     let sql = `${BASE_SELECT} WHERE 1=1`;
     const params = [];
 
-    if (!includeSold) sql += ' AND p.is_sold = 0';
+    if (!includeSoldOut) sql += ' AND p.stock_quantity > 0';
 
     if (jeweleryTypeId) {
       sql += ' AND p.jewelery_type_id = ?';
@@ -104,7 +112,7 @@ function getAllProductsForAdmin(req, res, next) {
   return listProducts(req, res, next, true);
 }
 
-async function findProduct(req, res, next, includeSold) {
+async function findProduct(req, res, next, includeSoldOut) {
   try {
     const { id } = req.params;
     const [rows] = await pool.query(`${BASE_SELECT} WHERE p.id = ? LIMIT 1`, [id]);
@@ -113,10 +121,10 @@ async function findProduct(req, res, next, includeSold) {
       return res.status(404).json({ message: 'პროდუქტი ვერ მოიძებნა' });
     }
 
-    if (rows[0].is_sold && !includeSold) {
-      // Browsers cache 410 indefinitely by default, but the product may go back on sale.
+    if (rows[0].stock_quantity === 0 && !includeSoldOut) {
+      // Browsers cache 410 indefinitely by default, but the product may be restocked.
       res.set('Cache-Control', 'no-store');
-      return res.status(410).json({ message: 'სამწუხაროდ, ეს პროდუქტი უკვე გაყიდულია.' });
+      return res.status(410).json({ message: 'სამწუხაროდ, ეს პროდუქტი ამჟამად გაყიდულია.' });
     }
 
     return res.json(rows[0]);
@@ -144,6 +152,7 @@ async function createProduct(req, res, next) {
       purity_id,
       gender_id,
       is_featured,
+      stock_quantity,
     } = req.body;
 
     if (!name || price === undefined || !jewelery_type_id) {
@@ -159,6 +168,14 @@ async function createProduct(req, res, next) {
       return res.status(400).json({ message: 'ფასი უნდა იყოს ვალიდური რიცხვი' });
     }
 
+    const stock = parseStock(stock_quantity);
+    if (!stock) {
+      if (req.file) removeLocalUploadIfExists(`/uploads/${req.file.filename}`);
+      return res.status(400).json({
+        message: `რაოდენობა უნდა იყოს მთელი რიცხვი 1-დან ${MAX_STOCK}-მდე`,
+      });
+    }
+
     const typeId = Number(jewelery_type_id);
     const metalId = parseOptionalInt(metal_type_id);
     const purityValId = parseOptionalInt(purity_id);
@@ -169,8 +186,8 @@ async function createProduct(req, res, next) {
     const [result] = await pool.query(
       `
       INSERT INTO products
-        (name, jewelery_type_id, price, description, image_url, metal_type_id, purity_id, gender_id, is_featured)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+        (name, jewelery_type_id, price, description, image_url, metal_type_id, purity_id, gender_id, is_featured, stock_quantity)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
       `,
       [
         name.trim(),
@@ -182,6 +199,7 @@ async function createProduct(req, res, next) {
         purityValId,
         genderValId,
         featuredFlag,
+        stock,
       ]
     );
 
@@ -216,7 +234,17 @@ async function updateProduct(req, res, next) {
       purity_id,
       gender_id,
       is_featured,
+      stock_quantity,
     } = req.body;
+
+    // Zero is allowed here: it is how an administrator takes a product off sale.
+    const nextStock = stock_quantity === undefined ? null : parseStock(stock_quantity);
+    if (stock_quantity !== undefined && nextStock === null) {
+      if (req.file) removeLocalUploadIfExists(`/uploads/${req.file.filename}`);
+      return res.status(400).json({
+        message: `რაოდენობა უნდა იყოს მთელი რიცხვი 0-დან ${MAX_STOCK}-მდე`,
+      });
+    }
 
     const nextName = name !== undefined ? name.trim() : existing.name;
     const nextTypeId =
@@ -239,6 +267,10 @@ async function updateProduct(req, res, next) {
       nextImageUrl = `/uploads/${req.file.filename}`;
     }
 
+    // An omitted quantity keeps the value in the database, not the one read above, which
+    // an order may have reduced in the meantime. created_at is written back because the
+    // column updates itself on every change, which would move a restocked product to the
+    // top of "new arrivals".
     await pool.query(
       `
       UPDATE products
@@ -251,7 +283,9 @@ async function updateProduct(req, res, next) {
         metal_type_id = ?,
         purity_id = ?,
         gender_id = ?,
-        is_featured = ?
+        is_featured = ?,
+        stock_quantity = COALESCE(?, stock_quantity),
+        created_at = created_at
       WHERE id = ?
       `,
       [
@@ -264,6 +298,7 @@ async function updateProduct(req, res, next) {
         nextPurityId,
         nextGenderId,
         nextFeatured,
+        nextStock,
         id,
       ]
     );
@@ -272,42 +307,6 @@ async function updateProduct(req, res, next) {
     return res.json(updatedRows[0]);
   } catch (err) {
     if (req.file) removeLocalUploadIfExists(`/uploads/${req.file.filename}`);
-    return next(err);
-  }
-}
-
-// Manual availability switch: for a sale made outside the site, or to put a product
-// back on sale. Orders are not touched.
-async function setProductSold(req, res, next) {
-  try {
-    const { id } = req.params;
-    const { is_sold: isSold } = req.body || {};
-    if (typeof isSold !== 'boolean') {
-      return res.status(400).json({ message: 'არასწორი სტატუსი' });
-    }
-
-    // created_at is written back because the column updates itself on every change,
-    // which would move the product to the top of "new arrivals".
-    await pool.query(
-      `
-      UPDATE products
-      SET
-        is_sold = ?,
-        sold_at = IF(?, NOW(), NULL),
-        sold_order_id = NULL,
-        created_at = created_at
-      WHERE id = ? AND is_sold <> ?
-      `,
-      [isSold, isSold, id, isSold]
-    );
-
-    const [rows] = await pool.query(`${BASE_SELECT} WHERE p.id = ? LIMIT 1`, [id]);
-    if (rows.length === 0) {
-      return res.status(404).json({ message: 'პროდუქტი ვერ მოიძებნა' });
-    }
-
-    return res.json(rows[0]);
-  } catch (err) {
     return next(err);
   }
 }
@@ -337,6 +336,5 @@ module.exports = {
   getProductByIdForAdmin,
   createProduct,
   updateProduct,
-  setProductSold,
   deleteProduct,
 };

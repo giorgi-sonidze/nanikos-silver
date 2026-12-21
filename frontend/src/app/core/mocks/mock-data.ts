@@ -63,8 +63,7 @@ export function buildMockProducts(): ProductDto[] {
     gender_id: 1,
     gender_name: 'ქალი',
     is_featured: featured ? 1 : 0,
-    is_sold: 0,
-    sold_at: null,
+    stock_quantity: (i % 3) + 1,
     created_at: new Date(now - i * 86_400_000 * 3).toISOString(),
   }));
 }

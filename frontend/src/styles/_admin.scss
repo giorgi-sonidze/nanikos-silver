@@ -130,6 +130,11 @@
     color: var(--rose-deep);
   }
 
+  &--stock {
+    background: var(--success-wash);
+    color: var(--success);
+  }
+
   &--sold {
     background: var(--charcoal);
     color: var(--white);

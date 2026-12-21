@@ -89,12 +89,12 @@ export class AdminOrdersPage {
     this.busyId.set(order.id);
     this.api.setStatus(order.id, select.value as OrderStatus).subscribe({
       next: (updated) => {
-        // Other orders for the same product must show that it is now sold.
+        // Other orders for the same product must show the stock that is left now.
         this.orders.update((list) =>
           list.map((o) => {
             if (o.id === updated.id) return updated;
             if (updated.productId === null || o.productId !== updated.productId) return o;
-            return { ...o, productIsSold: updated.productIsSold };
+            return { ...o, productStockQuantity: updated.productStockQuantity };
           }),
         );
         this.busyId.set(null);

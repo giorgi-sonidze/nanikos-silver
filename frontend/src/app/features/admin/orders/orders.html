@@ -71,8 +71,10 @@
                 {{ o.productPrice | gel }}
                 @if (o.productId === null) {
                   · პროდუქტი წაშლილია
-                } @else if (o.productIsSold) {
+                } @else if (o.productStockQuantity === 0) {
                   · <span class="a-pill a-pill--sold">გაყიდულია</span>
+                } @else {
+                  · <span class="a-pill a-pill--stock">მარაგშია: {{ o.productStockQuantity }} ცალი</span>
                 }
               </span>
             </div>

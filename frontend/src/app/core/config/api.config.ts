@@ -19,7 +19,6 @@ export const API = {
   products: {
     list: `${API_BASE_URL}/products`,
     one: (id: number) => `${API_BASE_URL}/products/${id}`,
-    sold: (id: number) => `${API_BASE_URL}/products/${id}/sold`,
     adminList: `${API_BASE_URL}/products/admin`,
     adminOne: (id: number) => `${API_BASE_URL}/products/admin/${id}`,
   },

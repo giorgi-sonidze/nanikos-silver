@@ -48,7 +48,7 @@ export class AdminProductsPage {
       (p) =>
         (!q || p.name.toLowerCase().includes(q)) &&
         (cat === null || p.categoryId === cat) &&
-        (!availability || p.isSold === (availability === 'sold')) &&
+        (!availability || (p.stockQuantity === 0) === (availability === 'sold')) &&
         (!this.featuredOnly() || p.isFeatured),
     );
   });
@@ -84,38 +84,6 @@ export class AdminProductsPage {
         this.products.update((list) => list.map((x) => (x.id === updated.id ? updated : x)));
         this.busyId.set(null);
         this.toast.success(updated.isFeatured ? 'დაემატა რჩეულებში.' : 'მოიხსნა რჩეულებიდან.');
-      },
-      error: (err: unknown) => {
-        this.busyId.set(null);
-        this.toast.error(errorMessage(err));
-      },
-    });
-  }
-
-  protected async toggleSold(p: Product): Promise<void> {
-    const ok = await this.confirm.ask(
-      p.isSold
-        ? {
-            title: 'გაყიდვაში დაბრუნება',
-            message: `„${p.name}“ ისევ გამოჩნდება საიტზე და მისი შეკვეთა შესაძლებელი გახდება.`,
-            confirmText: 'დაბრუნება',
-          }
-        : {
-            title: 'გაყიდულად მონიშვნა',
-            message: `„${p.name}“ საიტზე აღარ გამოჩნდება და მას ვეღარ შეუკვეთავენ.`,
-            confirmText: 'მონიშვნა',
-          },
-    );
-    if (!ok) return;
-
-    this.busyId.set(p.id);
-    this.api.setSold(p.id, !p.isSold).subscribe({
-      next: (updated) => {
-        this.products.update((list) => list.map((x) => (x.id === updated.id ? updated : x)));
-        this.busyId.set(null);
-        this.toast.success(
-          updated.isSold ? 'პროდუქტი გაყიდულად მოინიშნა.' : 'პროდუქტი გაყიდვაში დაბრუნდა.',
-        );
       },
       error: (err: unknown) => {
         this.busyId.set(null);

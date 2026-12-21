@@ -33,8 +33,6 @@ const db = {
   jewelryTypes: [...MOCK_JEWELRY_TYPES],
   products: buildMockProducts(),
   orders: [] as OrderDto[],
-  /** Product id → the order that sold it. */
-  soldBy: new Map<number, number>(),
   nextTypeId: MOCK_JEWELRY_TYPES.length + 1,
   nextProductId: 100,
   nextOrderId: 1,
@@ -80,14 +78,17 @@ function hydrate(p: ProductDto): ProductDto {
   };
 }
 
-function setSold(productId: number, sold: boolean): void {
-  const sold_at = sold ? new Date().toISOString() : null;
-  db.products = db.products.map((p) =>
-    p.id === productId ? { ...p, is_sold: sold ? 1 : 0, sold_at } : p,
-  );
+function setStock(productId: number, stock_quantity: number): void {
+  db.products = db.products.map((p) => (p.id === productId ? { ...p, stock_quantity } : p));
   db.orders = db.orders.map((o) =>
-    o.product_id === productId ? { ...o, product_is_sold: sold ? 1 : 0 } : o,
+    o.product_id === productId ? { ...o, product_stock_quantity: stock_quantity } : o,
   );
+}
+
+/** Whole numbers from `min` up; null when invalid. */
+function parseStock(value: FormDataEntryValue | null, min: number): number | null {
+  const n = /^\d{1,6}$/.test(String(value)) ? Number(value) : -1;
+  return n >= min ? n : null;
 }
 
 function applyForm(target: ProductDto, form: FormData): ProductDto {
@@ -187,7 +188,7 @@ export const mockBackendInterceptor: HttpInterceptorFn = (req, next) => {
       const num = (k: string) => (p.get(k) ? Number(p.get(k)) : null);
       const featured = p.get('featuredOnly') === 'true' || p.get('featuredOnly') === '1';
       const rows = db.products
-        .filter((r) => isAdminProducts || !r.is_sold)
+        .filter((r) => isAdminProducts || r.stock_quantity > 0)
         .filter((r) => num('jeweleryTypeId') === null || r.jewelery_type_id === num('jeweleryTypeId'))
         .filter((r) => num('metalTypeId') === null || r.metal_type_id === num('metalTypeId'))
         .filter((r) => num('purityId') === null || r.purity_id === num('purityId'))
@@ -201,6 +202,10 @@ export const mockBackendInterceptor: HttpInterceptorFn = (req, next) => {
       const form = req.body as FormData;
       if (!form.get('name') || !form.has('price') || !form.get('jewelery_type_id')) {
         return fail(req.url, 400, 'სახელი, ფასი და სამკაულის ტიპი (jewelery_type_id) სავალდებულოა');
+      }
+      const stock = parseStock(form.get('stock_quantity'), 1);
+      if (stock === null) {
+        return fail(req.url, 400, 'რაოდენობა უნდა იყოს მთელი რიცხვი 1-დან 999999-მდე');
       }
       const blank: ProductDto = {
         id: db.nextProductId++,
@@ -217,8 +222,7 @@ export const mockBackendInterceptor: HttpInterceptorFn = (req, next) => {
         gender_id: null,
         gender_name: null,
         is_featured: 0,
-        is_sold: 0,
-        sold_at: null,
+        stock_quantity: stock,
         created_at: new Date().toISOString(),
       };
       const created = applyForm(blank, form);
@@ -226,34 +230,35 @@ export const mockBackendInterceptor: HttpInterceptorFn = (req, next) => {
       return ok(created, 201);
     }
 
-    const soldPath = /^\/products\/(\d+)\/sold$/.exec(path);
-    if (soldPath && method === 'PUT') {
-      const productId = Number(soldPath[1]);
-      db.soldBy.delete(productId);
-      setSold(productId, (req.body as { is_sold: boolean }).is_sold);
-      const product = db.products.find((p) => p.id === productId);
-      return product ? ok(product) : fail(req.url, 404, 'პროდუქტი ვერ მოიძებნა');
-    }
-
     const existing = db.products.find((p) => p.id === id);
     if (!existing) return fail(req.url, 404, 'პროდუქტი ვერ მოიძებნა');
 
     if (method === 'GET') {
-      return existing.is_sold && !isAdminProducts
-        ? fail(req.url, 410, 'სამწუხაროდ, ეს პროდუქტი უკვე გაყიდულია.')
+      return existing.stock_quantity === 0 && !isAdminProducts
+        ? fail(req.url, 410, 'სამწუხაროდ, ეს პროდუქტი ამჟამად გაყიდულია.')
         : ok(existing);
     }
 
     if (method === 'PUT') {
-      const updated = applyForm(existing, req.body as FormData);
+      const form = req.body as FormData;
+      const stock = form.has('stock_quantity')
+        ? parseStock(form.get('stock_quantity'), 0)
+        : existing.stock_quantity;
+      if (stock === null) {
+        return fail(req.url, 400, 'რაოდენობა უნდა იყოს მთელი რიცხვი 0-დან 999999-მდე');
+      }
+      const updated = { ...applyForm(existing, form), stock_quantity: stock };
       db.products = db.products.map((p) => (p.id === id ? updated : p));
+      setStock(updated.id, stock);
       return ok(updated);
     }
 
     if (method === 'DELETE') {
       db.products = db.products.filter((p) => p.id !== id);
       db.orders = db.orders.map((o) =>
-        o.product_id === id ? { ...o, product_id: null, product_image_url: null, product_is_sold: null } : o,
+        o.product_id === id
+          ? { ...o, product_id: null, product_image_url: null, product_stock_quantity: null }
+          : o,
       );
       return ok({ message: 'პროდუქტი წარმატებით წაიშალა' });
     }
@@ -269,8 +274,8 @@ export const mockBackendInterceptor: HttpInterceptorFn = (req, next) => {
       }
       const product = db.products.find((p) => p.id === body.product_id);
       if (!product) return fail(req.url, 404, 'პროდუქტი ვერ მოიძებნა');
-      if (product.is_sold) {
-        return fail(req.url, 409, 'სამწუხაროდ, ეს პროდუქტი უკვე გაყიდულია.');
+      if (product.stock_quantity === 0) {
+        return fail(req.url, 409, 'სამწუხაროდ, ეს პროდუქტი ამჟამად გაყიდულია.');
       }
       const now = new Date().toISOString();
       const created: OrderDto = {
@@ -279,11 +284,12 @@ export const mockBackendInterceptor: HttpInterceptorFn = (req, next) => {
         product_name: product.name,
         product_price: product.price,
         product_image_url: product.image_url,
-        product_is_sold: 0,
+        product_stock_quantity: product.stock_quantity,
         customer_name: body.customer_name,
         customer_phone: phone,
         customer_address: body.customer_address,
         status: 'pending',
+        stock_deducted_at: null,
         created_at: now,
         updated_at: now,
       };
@@ -304,18 +310,24 @@ export const mockBackendInterceptor: HttpInterceptorFn = (req, next) => {
       if (!ORDER_STATUSES.some((s) => s.value === status)) {
         return fail(req.url, 400, 'არასწორი სტატუსი');
       }
-      const productId = order.product_id;
-      if (status === 'sent' && order.status !== 'sent' && productId !== null) {
-        if (order.product_is_sold && db.soldBy.get(productId) !== orderId) {
-          return fail(req.url, 409, 'ეს პროდუქტი უკვე გაყიდულია.');
+      const now = new Date().toISOString();
+      const stock = order.product_stock_quantity;
+      let stock_deducted_at = order.stock_deducted_at;
+      if (
+        status === 'sent' &&
+        order.status !== 'sent' &&
+        stock_deducted_at === null &&
+        order.product_id !== null &&
+        stock !== null
+      ) {
+        if (stock === 0) {
+          return fail(req.url, 409, 'შეკვეთა ვერ გაიგზავნა: პროდუქტი მარაგში აღარ არის.');
         }
-        if (!order.product_is_sold) {
-          db.soldBy.set(productId, orderId);
-          setSold(productId, true);
-        }
+        setStock(order.product_id, stock - 1);
+        stock_deducted_at = now;
       }
       db.orders = db.orders.map((o) =>
-        o.id === orderId ? { ...o, status, updated_at: new Date().toISOString() } : o,
+        o.id === orderId ? { ...o, status, stock_deducted_at, updated_at: now } : o,
       );
       return ok(db.orders.find((o) => o.id === orderId)!);
     }

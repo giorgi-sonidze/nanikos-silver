@@ -34,8 +34,8 @@
       <span class="visually-hidden">ხელმისაწვდომობა</span>
       <select class="select" (change)="availability.set($any($event.target).value)">
         <option value="">ყველა პროდუქტი</option>
-        <option value="available">იყიდება</option>
-        <option value="sold">გაყიდული</option>
+        <option value="available">მარაგშია</option>
+        <option value="sold">გაყიდულია</option>
       </select>
     </label>
     <label class="checkbox">
@@ -65,6 +65,7 @@
             <th scope="col">პროდუქტი</th>
             <th scope="col">კატეგორია</th>
             <th scope="col">ფასი</th>
+            <th scope="col">რაოდენობა</th>
             <th scope="col">რჩეული</th>
             <th scope="col">დამატებულია</th>
             <th scope="col"><span class="visually-hidden">მოქმედებები</span></th>
@@ -84,19 +85,18 @@
                         · <span class="warn">ფოტო არ არის</span>
                       }
                     </span>
-                    @if (p.isSold) {
-                      <span class="a-pill a-pill--sold">
-                        გაყიდულია
-                        @if (p.soldAt) {
-                          · {{ p.soldAt | date: 'dd.MM.yyyy' }}
-                        }
-                      </span>
-                    }
                   </div>
                 </div>
               </td>
               <td>{{ p.categoryName ?? '—' }}</td>
               <td class="nowrap">{{ p.price | gel }}</td>
+              <td>
+                @if (p.stockQuantity === 0) {
+                  <span class="a-pill a-pill--sold">გაყიდულია</span>
+                } @else {
+                  <span class="a-pill a-pill--stock">მარაგშია: {{ p.stockQuantity }} ცალი</span>
+                }
+              </td>
               <td>
                 <button
                   type="button"
@@ -119,16 +119,6 @@
                   <a class="a-icon-btn" [routerLink]="['/admin/products', p.id, 'edit']" aria-label="რედაქტირება">
                     <app-icon name="edit" [size]="16" />
                   </a>
-                  <button
-                    type="button"
-                    class="a-icon-btn"
-                    (click)="toggleSold(p)"
-                    [disabled]="busyId() === p.id"
-                    [title]="p.isSold ? 'გაყიდვაში დაბრუნება' : 'გაყიდულად მონიშვნა'"
-                    [attr.aria-label]="p.isSold ? 'გაყიდვაში დაბრუნება' : 'გაყიდულად მონიშვნა'"
-                  >
-                    <app-icon [name]="p.isSold ? 'undo' : 'bag'" [size]="16" />
-                  </button>
                   <button
                     type="button"
                     class="a-icon-btn a-icon-btn--danger"
@@ -156,8 +146,10 @@
             <span class="prod__meta">{{ p.categoryName ?? '—' }}</span>
             <span class="m-card__price">{{ p.price | gel }}</span>
             <div class="m-card__tags">
-              @if (p.isSold) {
+              @if (p.stockQuantity === 0) {
                 <span class="a-pill a-pill--sold">გაყიდულია</span>
+              } @else {
+                <span class="a-pill a-pill--stock">მარაგშია: {{ p.stockQuantity }} ცალი</span>
               }
               @if (p.isFeatured) {
                 <span class="a-pill a-pill--rose">რჩეული</span>
@@ -181,16 +173,6 @@
             <a class="a-icon-btn" [routerLink]="['/admin/products', p.id, 'edit']" aria-label="რედაქტირება">
               <app-icon name="edit" [size]="16" />
             </a>
-            <button
-              type="button"
-              class="a-icon-btn"
-              (click)="toggleSold(p)"
-              [disabled]="busyId() === p.id"
-              [title]="p.isSold ? 'გაყიდვაში დაბრუნება' : 'გაყიდულად მონიშვნა'"
-              [attr.aria-label]="p.isSold ? 'გაყიდვაში დაბრუნება' : 'გაყიდულად მონიშვნა'"
-            >
-              <app-icon [name]="p.isSold ? 'undo' : 'bag'" [size]="16" />
-            </button>
             <button
               type="button"
               class="a-icon-btn a-icon-btn--danger"

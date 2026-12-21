@@ -15,11 +15,12 @@ const BASE_SELECT = `
     o.product_name,
     o.product_price,
     p.image_url AS product_image_url,
-    p.is_sold AS product_is_sold,
+    p.stock_quantity AS product_stock_quantity,
     o.customer_name,
     o.customer_phone,
     o.customer_address,
     o.status,
+    o.stock_deducted_at,
     o.created_at,
     o.updated_at
   FROM orders o
@@ -85,10 +86,10 @@ async function createOrder(req, res) {
     conn = await pool.getConnection();
     await conn.beginTransaction();
 
-    // The lock keeps the product from being deleted or sold mid-order and makes simultaneous
+    // The lock keeps the product from being deleted or sold out mid-order and makes simultaneous
     // identical requests queue up, so the duplicate check below cannot be raced.
     const [products] = await conn.query(
-      'SELECT id, name, price, is_sold FROM products WHERE id = ? LIMIT 1 FOR UPDATE',
+      'SELECT id, name, price, stock_quantity FROM products WHERE id = ? LIMIT 1 FOR UPDATE',
       [order.productId]
     );
 
@@ -97,9 +98,9 @@ async function createOrder(req, res) {
       return res.status(404).json({ message: 'პროდუქტი ვერ მოიძებნა' });
     }
 
-    if (products[0].is_sold) {
+    if (products[0].stock_quantity === 0) {
       await conn.rollback();
-      return res.status(409).json({ message: 'სამწუხაროდ, ეს პროდუქტი უკვე გაყიდულია.' });
+      return res.status(409).json({ message: 'სამწუხაროდ, ეს პროდუქტი ამჟამად გაყიდულია.' });
     }
 
     const [duplicates] = await conn.query(
@@ -152,8 +153,8 @@ async function getAllOrders(_req, res) {
   }
 }
 
-async function findOrder(id) {
-  const [rows] = await pool.query(`${BASE_SELECT} WHERE o.id = ? LIMIT 1`, [id]);
+async function findOrder(id, db = pool) {
+  const [rows] = await db.query(`${BASE_SELECT} WHERE o.id = ? LIMIT 1`, [id]);
   return rows[0];
 }
 
@@ -169,30 +170,25 @@ async function getOrderById(req, res) {
   }
 }
 
-// Marks the order's product as sold. Returns false when another order, or an
-// administrator, has already sold it.
-async function sellProduct(conn, productId, orderId) {
-  const [[product]] = await conn.query(
-    'SELECT is_sold, sold_order_id FROM products WHERE id = ? LIMIT 1 FOR UPDATE',
-    [productId]
-  );
-  if (product.is_sold) return product.sold_order_id === orderId;
-
+// Removes one piece from the product's stock. Returns false when none is left. The check
+// and the change are one statement, so simultaneous orders cannot take the same piece.
+async function takeFromStock(conn, productId) {
   // created_at is written back because the column updates itself on every change.
-  await conn.query(
+  const [result] = await conn.query(
     `
     UPDATE products
-    SET is_sold = 1, sold_at = NOW(), sold_order_id = ?, created_at = created_at
-    WHERE id = ?
+    SET stock_quantity = stock_quantity - 1, created_at = created_at
+    WHERE id = ? AND stock_quantity > 0
     `,
-    [orderId, productId]
+    [productId]
   );
-  return true;
+  return result.affectedRows > 0;
 }
 
-// Sending an order sells its product in the same transaction. Moving an order back to
-// pending deliberately leaves the product sold: an administrator puts it back on sale
-// from the products page.
+// Sending an order takes one piece out of stock in the same transaction, once per order:
+// stock_deducted_at survives later status changes. Moving an order back to pending, or
+// deleting it, deliberately leaves the stock alone: an administrator corrects it on the
+// product page. An order whose product was deleted has no stock to reduce.
 async function updateOrderStatus(req, res) {
   const { status } = req.body || {};
   if (!ORDER_STATUSES.includes(status)) {
@@ -206,7 +202,7 @@ async function updateOrderStatus(req, res) {
     await conn.beginTransaction();
 
     const [orders] = await conn.query(
-      'SELECT product_id, status FROM orders WHERE id = ? FOR UPDATE',
+      'SELECT product_id, status, stock_deducted_at FROM orders WHERE id = ? FOR UPDATE',
       [id]
     );
     if (orders.length === 0) {
@@ -214,20 +210,26 @@ async function updateOrderStatus(req, res) {
       return res.status(404).json({ message: 'შეკვეთა ვერ მოიძებნა' });
     }
 
-    const { product_id: productId, status: currentStatus } = orders[0];
+    const { product_id: productId, status: currentStatus, stock_deducted_at: deductedAt } = orders[0];
     if (status !== currentStatus) {
-      if (status === 'sent' && productId && !(await sellProduct(conn, productId, id))) {
+      const deduct = status === 'sent' && productId !== null && deductedAt === null;
+      if (deduct && !(await takeFromStock(conn, productId))) {
         await conn.rollback();
         return res.status(409).json({
           message:
-            'ეს პროდუქტი უკვე გაყიდულია. თუ ის ისევ იყიდება, ჯერ დააბრუნეთ გაყიდვაში პროდუქტების გვერდიდან.',
+            'შეკვეთა ვერ გაიგზავნა: პროდუქტი მარაგში აღარ არის. თუ ახალი ცალები მიიღეთ, ჯერ განაახლეთ რაოდენობა პროდუქტის გვერდზე.',
         });
       }
-      await conn.query('UPDATE orders SET status = ? WHERE id = ?', [status, id]);
+      await conn.query(
+        'UPDATE orders SET status = ?, stock_deducted_at = IF(?, NOW(), stock_deducted_at) WHERE id = ?',
+        [status, deduct, id]
+      );
     }
 
     await conn.commit();
-    return res.json(await findOrder(id));
+    // Reuses this connection: waiting for a second one while holding the first can lock up
+    // the whole pool when many requests arrive together.
+    return res.json(await findOrder(id, conn));
   } catch (err) {
     if (conn) await conn.rollback().catch(() => {});
     return serverError(res, err);

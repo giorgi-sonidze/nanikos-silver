@@ -2,7 +2,7 @@
   <div>
     <a routerLink="/admin/products" class="back"><app-icon name="arrowLeft" [size]="16" /> პროდუქტები</a>
     <h1>{{ isEdit() ? 'პროდუქტის რედაქტირება' : 'ახალი პროდუქტი' }}</h1>
-    @if (existing()?.isSold) {
+    @if (existing()?.stockQuantity === 0) {
       <p><span class="a-pill a-pill--sold">გაყიდულია</span> საიტზე არ ჩანს</p>
     }
   </div>
@@ -87,6 +87,37 @@
                 }
               </span>
             }
+          </div>
+
+          <div class="field">
+            <label class="field__label" for="stock">რაოდენობა <span class="req">*</span></label>
+            <input
+              id="stock"
+              type="number"
+              inputmode="numeric"
+              [attr.min]="isEdit() ? 0 : 1"
+              step="1"
+              class="input"
+              formControlName="stock_quantity"
+              aria-describedby="stock-hint"
+              [class.is-invalid]="invalid('stock_quantity')"
+            />
+            @if (invalid('stock_quantity')) {
+              <span class="field__error">
+                @if (form.controls.stock_quantity.hasError('required')) {
+                  რაოდენობა სავალდებულოა.
+                } @else {
+                  შეიყვანეთ მთელი რიცხვი {{ isEdit() ? 0 : 1 }}-დან {{ maxStock }}-მდე.
+                }
+              </span>
+            }
+            <span class="field__hint" id="stock-hint">
+              @if (isEdit()) {
+                0-ის შემთხვევაში პროდუქტი საიტზე აღარ გამოჩნდება.
+              } @else {
+                რამდენი ერთნაირი ცალია მარაგში.
+              }
+            </span>
           </div>
 
           <div class="field span-2">
@@ -174,9 +205,6 @@
             <input type="checkbox" formControlName="is_featured" />
             რჩეულ კოლექციაში ჩვენება (მთავარ გვერდზე)
           </label>
-          <p class="alert alert--info note">
-            მარაგის (ხელმისაწვდომობის) მართვა ამ ეტაპზე ვერ ხერხდება — სერვერის API-ში ეს ველი ჯერ არ არსებობს.
-          </p>
         </div>
       </section>
 
