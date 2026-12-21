@@ -33,6 +33,15 @@
   }
 }
 
+/* ---------- Page transitions ---------- */
+// Started by the router, see core/utils/page-transition.ts. Browsers without view
+// transitions switch pages instantly.
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 0.22s;
+  animation-timing-function: var(--ease);
+}
+
 /* ---------- Icon microinteractions ---------- */
 app-icon[name='arrow'] {
   transition: transform 0.35s var(--ease);

@@ -9,6 +9,16 @@
       (load)="loaded.set(true)"
       (error)="failed.set(true); loaded.set(true)"
     />
+    @if (hovered() && p.images[1]; as second) {
+      <img
+        class="second"
+        [class.is-ready]="secondReady()"
+        [src]="second"
+        alt=""
+        decoding="async"
+        (load)="secondReady.set(true)"
+      />
+    }
   </div>
   <h3 class="name">{{ p.name }}</h3>
   <p class="price">{{ p.price | gel }}</p>

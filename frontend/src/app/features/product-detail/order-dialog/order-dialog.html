@@ -100,7 +100,13 @@
         <p class="alert alert--error" role="alert">{{ serverError() }}</p>
       }
 
-      <button type="submit" class="btn btn--rose btn--block" [disabled]="submitting()">
+      <button
+        type="submit"
+        class="btn btn--rose btn--block submit"
+        [class.is-busy]="submitting()"
+        [attr.aria-busy]="submitting()"
+        [disabled]="submitting()"
+      >
         @if (submitting()) {
           <span class="a-spinner" aria-hidden="true"></span> იგზავნება…
         } @else {

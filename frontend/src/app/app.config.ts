@@ -9,6 +9,7 @@ import {
   provideRouter,
   withComponentInputBinding,
   withInMemoryScrolling,
+  withViewTransitions,
 } from '@angular/router';
 
 import { environment } from '../environments/environment';
@@ -16,6 +17,7 @@ import { routes } from './app.routes';
 import { authInterceptor } from './core/interceptors/auth.interceptor';
 import { mockBackendInterceptor } from './core/mocks/mock-backend.interceptor';
 import { BrandTitleStrategy } from './core/services/title.strategy';
+import { onPageTransition } from './core/utils/page-transition';
 
 export const appConfig: ApplicationConfig = {
   providers: [
@@ -24,6 +26,7 @@ export const appConfig: ApplicationConfig = {
       routes,
       withComponentInputBinding(),
       withInMemoryScrolling({ scrollPositionRestoration: 'top', anchorScrolling: 'enabled' }),
+      withViewTransitions({ skipInitialTransition: true, onViewTransitionCreated: onPageTransition }),
     ),
     provideHttpClient(
       withFetch(),

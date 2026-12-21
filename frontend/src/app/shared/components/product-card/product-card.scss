@@ -13,6 +13,7 @@
 }
 
 .media {
+  position: relative;
   aspect-ratio: 4 / 5;
   margin-bottom: var(--space-3);
   overflow: hidden;
@@ -28,8 +29,13 @@
       transform 0.9s var(--ease);
   }
 
-  &.is-loaded img {
+  &.is-loaded img:not(.second) {
     opacity: 1;
+  }
+
+  .second {
+    position: absolute;
+    inset: 0;
   }
 }
 
@@ -66,6 +72,10 @@
 @media (hover: hover) {
   .card:hover .name {
     color: var(--rose-accent);
+  }
+
+  :host(:hover) .second.is-ready {
+    opacity: 1;
   }
 
   .save:hover::before {

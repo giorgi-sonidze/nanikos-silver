@@ -48,12 +48,15 @@
     <article class="layout">
       <div class="gallery">
         <div class="main">
-          <img
-            [src]="gallery()[activeImage()]"
-            [alt]="p.name"
-            fetchpriority="high"
-            (error)="onImageError($event)"
-          />
+          @for (src of gallery(); track src; let i = $index) {
+            <img
+              [class.is-active]="i === activeImage()"
+              [src]="src"
+              [alt]="i === activeImage() ? p.name : ''"
+              [attr.fetchpriority]="i === 0 ? 'high' : null"
+              (error)="onImageError($event)"
+            />
+          }
         </div>
         @if (gallery().length > 1) {
           <div class="thumbs" role="tablist" aria-label="ფოტოები">

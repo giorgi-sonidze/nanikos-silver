@@ -62,6 +62,7 @@ export type IconName = keyof typeof ICONS;
     }
     svg {
       fill: var(--icon-fill, none);
+      transition: fill 0.3s var(--ease);
     }
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,

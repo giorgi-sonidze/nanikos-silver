@@ -70,11 +70,23 @@
     aspect-ratio: 8 / 9;
   }
 
+  // All photos are stacked. The new one fades in on top; the old one goes only after it is
+  // covered, so the background never shows through.
   img {
+    position: absolute;
+    inset: 0;
     width: 100%;
     height: 100%;
     object-fit: cover;
-    animation: fade 0.6s var(--ease);
+    opacity: 0;
+    transition: opacity 0s 0.6s;
+
+    &.is-active {
+      z-index: 1;
+      opacity: 1;
+      transition: opacity 0.6s var(--ease);
+      animation: fade 0.6s var(--ease);
+    }
   }
 }
 
@@ -90,14 +102,31 @@
 
   button {
     flex: 0 0 72px;
+    position: relative;
     aspect-ratio: 4 / 5;
     opacity: 0.6;
-    border: 1px solid transparent;
-    transition: opacity 0.25s;
+    transition: opacity 0.35s var(--ease);
+
+    &::after {
+      content: '';
+      position: absolute;
+      inset: auto 0 0;
+      height: 2px;
+      background: var(--rose-accent);
+      transform: scaleX(0);
+      transition: transform 0.35s var(--ease);
+    }
+
+    &:hover {
+      opacity: 0.85;
+    }
 
     &.is-active {
       opacity: 1;
-      border-color: var(--charcoal);
+
+      &::after {
+        transform: scaleX(1);
+      }
     }
 
     img {

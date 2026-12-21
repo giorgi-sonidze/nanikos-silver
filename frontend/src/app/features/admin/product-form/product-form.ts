@@ -184,6 +184,7 @@ export class ProductFormPage {
     this.serverError.set(null);
     if (this.form.invalid) {
       this.form.markAllAsTouched();
+      this.toast.error('გთხოვთ, შეამოწმოთ მონიშნული ველები.', 'product-form');
       return;
     }
 

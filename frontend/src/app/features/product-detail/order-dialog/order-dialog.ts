@@ -23,6 +23,7 @@ import {
 import { IMAGES } from '../../../core/config/site-content';
 import { Product } from '../../../core/models/product.model';
 import { OrdersService } from '../../../core/services/orders.service';
+import { ToastService } from '../../../core/services/toast.service';
 import { errorMessage } from '../../../core/utils/http-error';
 import { formatPhone, normalizePhone } from '../../../core/utils/phone';
 import { Icon } from '../../../shared/components/icon/icon';
@@ -50,6 +51,8 @@ function minText(min: number) {
 })
 export class OrderDialog {
   private readonly api = inject(OrdersService);
+  private readonly toast = inject(ToastService);
+  private destroyed = false;
   private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
 
   readonly product = input.required<Product>();
@@ -75,7 +78,10 @@ export class OrderDialog {
       this.dialog().nativeElement.showModal();
       body.style.overflow = 'hidden';
     });
-    inject(DestroyRef).onDestroy(() => (body.style.overflow = ''));
+    inject(DestroyRef).onDestroy(() => {
+      this.destroyed = true;
+      body.style.overflow = '';
+    });
   }
 
   protected invalid(name: FieldName): boolean {
@@ -102,6 +108,7 @@ export class OrderDialog {
 
     if (this.form.invalid) {
       this.form.markAllAsTouched();
+      this.toast.error('გთხოვთ, შეამოწმოთ მონიშნული ველები.', 'order-form');
       this.dialog().nativeElement.querySelector<HTMLElement>('.input.ng-invalid')?.focus();
       return;
     }
@@ -119,10 +126,14 @@ export class OrderDialog {
         next: () => {
           this.submitting.set(false);
           this.sent.set(true);
+          this.toast.success('შეკვეთა წარმატებით გაიგზავნა.', undefined, 'order-form');
         },
         error: (err: unknown) => {
           this.submitting.set(false);
-          this.serverError.set(errorMessage(err, 'შეკვეთის გაგზავნა ვერ მოხერხდა. სცადეთ თავიდან.'));
+          const text = errorMessage(err, 'შეკვეთის გაგზავნა ვერ მოხერხდა. სცადეთ თავიდან.');
+          // The page may have been left while the request was on its way.
+          if (this.destroyed) this.toast.error(text);
+          else this.serverError.set(text);
         },
       });
   }

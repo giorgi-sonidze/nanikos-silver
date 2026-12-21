@@ -102,8 +102,27 @@ dialog {
   gap: var(--space-4);
   text-align: center;
 
+  animation: settle 0.45s var(--ease);
+
   app-icon {
     color: var(--success);
+  }
+}
+
+// Busy, not unavailable: keeps its colour while the order is on its way.
+.submit.is-busy {
+  opacity: 0.85;
+  cursor: progress;
+}
+
+.alert {
+  animation: settle 0.35s var(--ease);
+}
+
+@keyframes settle {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
   }
 }
 
