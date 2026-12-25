@@ -37,6 +37,15 @@ const BASE_SELECT = `
     p.jewelery_type_id,
     jt.name AS jewelery_type_name,
     p.price,
+    p.is_on_sale,
+    p.discount_percent,
+    p.sale_price,
+    CASE
+      WHEN p.is_on_sale = 1 AND p.sale_price IS NOT NULL THEN p.sale_price
+      WHEN p.is_on_sale = 1 AND p.discount_percent IS NOT NULL
+        THEN ROUND(p.price * (1 - p.discount_percent / 100), 2)
+      ELSE p.price
+    END AS final_price,
     p.description,
     p.image_url,
     p.metal_type_id,
@@ -54,6 +63,7 @@ const BASE_SELECT = `
   LEFT JOIN purity_type pt ON p.purity_id = pt.id
   LEFT JOIN gender_type gt ON p.gender_id = gt.id
 `;
+
 
 // Public listings never include sold-out products; the admin panel lists everything.
 async function listProducts(req, res, next, includeSoldOut) {
@@ -338,3 +348,4 @@ module.exports = {
   updateProduct,
   deleteProduct,
 };
+
