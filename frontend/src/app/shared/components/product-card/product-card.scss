@@ -61,7 +61,7 @@
   font-size: 0.6875rem;
   font-weight: 500;
   line-height: 24px;
-  letter-spacing: 0.1em;
+  letter-spacing: 0.02em;
   color: var(--white);
   background: var(--rose-deep);
   border-radius: var(--radius-sm);
@@ -75,10 +75,19 @@
 }
 
 .sale__percent {
-  padding-right: 6px;
   font-weight: 600;
-  letter-spacing: 0.02em;
-  border-right: 1px solid rgba(255, 255, 255, 0.4);
+
+  @include mq(sm) {
+    padding-right: 6px;
+    border-right: 1px solid rgba(255, 255, 255, 0.4);
+  }
+
+  // Phones: the percentage alone; the word would run into the heart.
+  + .sale__word {
+    @include below(sm) {
+      @include visually-hidden;
+    }
+  }
 }
 
 // A sibling of the link, not a child: buttons may not be nested in links.
