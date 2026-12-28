@@ -19,8 +19,16 @@
         (load)="secondReady.set(true)"
       />
     }
+    @if (p.discountPercent !== null) {
+      <p class="sale">
+        @if (p.discountPercent) {
+          <span class="sale__percent">-{{ p.discountPercent }}%</span>
+        }
+        SALE
+      </p>
+    }
   </div>
   <h3 class="name">{{ p.name }}</h3>
-  <p class="price">{{ p.price | gel }}</p>
+  <p class="price"><app-product-price [product]="p" /></p>
 </a>
 <app-wishlist-button class="save" [product]="p" />

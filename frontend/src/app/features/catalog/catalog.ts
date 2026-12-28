@@ -4,7 +4,6 @@ import {
   Component,
   DestroyRef,
   ElementRef,
-  afterRenderEffect,
   computed,
   effect,
   inject,
@@ -19,10 +18,12 @@ import { LookupItem, LookupsResponse } from '../../core/models/lookup.model';
 import { Product } from '../../core/models/product.model';
 import { LookupsService } from '../../core/services/lookups.service';
 import { ProductsService } from '../../core/services/products.service';
+import { CategoryTabs } from '../../shared/components/category-tabs/category-tabs';
 import { EmptyState } from '../../shared/components/empty-state/empty-state';
 import { Icon } from '../../shared/components/icon/icon';
 import { ProductCard } from '../../shared/components/product-card/product-card';
 import { ProductSkeleton } from '../../shared/components/product-skeleton/product-skeleton';
+import { SortSelect } from '../../shared/components/sort-select/sort-select';
 import { PriceRange, PriceSelection } from './price-range/price-range';
 
 type SortKey = 'recommended' | 'newest' | 'price-asc' | 'price-desc';
@@ -59,7 +60,16 @@ const toPrice = (v: string | null): number | null => {
 
 @Component({
   selector: 'app-catalog-page',
-  imports: [NgTemplateOutlet, ProductCard, ProductSkeleton, EmptyState, Icon, PriceRange],
+  imports: [
+    NgTemplateOutlet,
+    CategoryTabs,
+    ProductCard,
+    ProductSkeleton,
+    EmptyState,
+    Icon,
+    PriceRange,
+    SortSelect,
+  ],
   templateUrl: './catalog.html',
   styleUrl: './catalog.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -71,7 +81,6 @@ export class CatalogPage {
   private readonly lookupsApi = inject(LookupsService);
   private readonly body = inject(DOCUMENT).body;
   private readonly searchInput = viewChild<ElementRef<HTMLInputElement>>('searchInput');
-  private readonly tabs = viewChild.required<ElementRef<HTMLElement>>('tabs');
   private readonly filters = viewChild.required<ElementRef<HTMLDialogElement>>('filters');
 
   protected readonly sortOptions = SORT_OPTIONS;
@@ -129,7 +138,7 @@ export class CatalogPage {
     this.groups().filter((g) => g.key !== 'category' && g.items.length > 1),
   );
   protected readonly priceBounds = computed(() => {
-    const prices = this.products().map((p) => p.price);
+    const prices = this.products().map((p) => p.finalPrice);
     return prices.length
       ? { min: Math.floor(Math.min(...prices)), max: Math.ceil(Math.max(...prices)) }
       : null;
@@ -159,8 +168,8 @@ export class CatalogPage {
       if (metal && p.metalTypeId !== metal) return false;
       if (purity && p.purityId !== purity) return false;
       if (gender && p.genderId !== gender) return false;
-      if (min !== null && p.price < min) return false;
-      if (max !== null && p.price > max) return false;
+      if (min !== null && p.finalPrice < min) return false;
+      if (max !== null && p.finalPrice > max) return false;
       const text = [p.name, p.description, p.categoryName, p.metalTypeName, p.genderName]
         .join(' ')
         .toLowerCase();
@@ -169,9 +178,9 @@ export class CatalogPage {
 
     switch (this.sort()) {
       case 'price-asc':
-        return list.sort((a, b) => a.price - b.price);
+        return list.sort((a, b) => a.finalPrice - b.finalPrice);
       case 'price-desc':
-        return list.sort((a, b) => b.price - a.price);
+        return list.sort((a, b) => b.finalPrice - a.finalPrice);
       case 'newest':
         return list.sort(byNewest);
       default:
@@ -201,15 +210,6 @@ export class CatalogPage {
           this.updateParams({ focus: null });
         });
       }
-    });
-
-    // On narrow screens the category row scrolls: keep the active one in sight.
-    afterRenderEffect(() => {
-      this.selected();
-      this.groups();
-      const row = this.tabs().nativeElement;
-      const active = row.querySelector<HTMLElement>('.is-active');
-      if (active) row.scrollLeft = active.offsetLeft - (row.clientWidth - active.offsetWidth) / 2;
     });
 
     inject(DestroyRef).onDestroy(() => this.unlockScroll());

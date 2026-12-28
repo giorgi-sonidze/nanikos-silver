@@ -3,12 +3,12 @@ import { RouterLink } from '@angular/router';
 
 import { IMAGES } from '../../../core/config/site-content';
 import { Product } from '../../../core/models/product.model';
-import { GelPipe } from '../../pipes/price.pipe';
+import { ProductPrice } from '../product-price/product-price';
 import { WishlistButton } from '../wishlist-button/wishlist-button';
 
 @Component({
   selector: 'app-product-card',
-  imports: [RouterLink, GelPipe, WishlistButton],
+  imports: [RouterLink, ProductPrice, WishlistButton],
   templateUrl: './product-card.html',
   styleUrl: './product-card.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

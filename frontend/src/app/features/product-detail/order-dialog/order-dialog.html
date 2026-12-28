@@ -16,7 +16,7 @@
     <img [src]="product().imageUrl ?? fallback" alt="" (error)="onImageError($event)" />
     <div>
       <strong>{{ product().name }}</strong>
-      <span class="product__price">{{ product().price | gel }}</span>
+      <span class="product__price"><app-product-price [product]="product()" /></span>
     </div>
   </div>
 

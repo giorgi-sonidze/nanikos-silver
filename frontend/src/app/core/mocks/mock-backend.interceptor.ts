@@ -71,6 +71,7 @@ function optionalInt(value: FormDataEntryValue | null): number | null {
 function hydrate(p: ProductDto): ProductDto {
   return {
     ...p,
+    final_price: p.price, // the mock shop has no sales
     jewelery_type_name: lookupName(db.jewelryTypes, p.jewelery_type_id),
     metal_type_name: lookupName(MOCK_METAL_TYPES, p.metal_type_id),
     purity_name: lookupName(MOCK_PURITY_TYPES, p.purity_id),
@@ -194,6 +195,7 @@ export const mockBackendInterceptor: HttpInterceptorFn = (req, next) => {
         .filter((r) => num('purityId') === null || r.purity_id === num('purityId'))
         .filter((r) => num('genderId') === null || r.gender_id === num('genderId'))
         .filter((r) => !featured || Number(r.is_featured) === 1)
+        .filter((r) => !p.get('onSaleOnly') || r.final_discount_percent !== null)
         .sort((a, b) => b.created_at.localeCompare(a.created_at) || b.id - a.id);
       return ok(rows);
     }
@@ -213,6 +215,11 @@ export const mockBackendInterceptor: HttpInterceptorFn = (req, next) => {
         jewelery_type_id: 0,
         jewelery_type_name: null,
         price: '0.00',
+        is_on_sale: 0,
+        discount_percent: null,
+        sale_price: null,
+        final_price: '0.00',
+        final_discount_percent: null,
         description: null,
         image_url: null,
         metal_type_id: null,

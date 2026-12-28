@@ -9,6 +9,13 @@ export interface ProductDto {
   jewelery_type_id: number;
   jewelery_type_name: string | null;
   price: string | number;
+  is_on_sale: number | boolean;
+  discount_percent: string | number | null;
+  sale_price: string | number | null;
+  /** What the product costs now; equals `price` when there is no active sale. */
+  final_price: string | number;
+  /** Null when there is no active sale. */
+  final_discount_percent: string | number | null;
   description: string | null;
   image_url: string | null;
   metal_type_id: number | null;
@@ -28,7 +35,12 @@ export interface Product {
   name: string;
   categoryId: number;
   categoryName: string | null;
+  /** Regular price. Shoppers pay `finalPrice`. */
   price: number;
+  /** What the product costs now, as calculated by the backend. */
+  finalPrice: number;
+  /** Size of the active discount, or null when the product is not on sale. */
+  discountPercent: number | null;
   description: string | null;
   /** Absolute image URL, or null when the product has no photo. */
   imageUrl: string | null;
@@ -56,6 +68,7 @@ export interface ProductFilters {
   purityId?: number | null;
   genderId?: number | null;
   featuredOnly?: boolean;
+  onSaleOnly?: boolean;
 }
 
 /**

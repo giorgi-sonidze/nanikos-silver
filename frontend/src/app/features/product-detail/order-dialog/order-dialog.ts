@@ -27,7 +27,7 @@ import { ToastService } from '../../../core/services/toast.service';
 import { errorMessage } from '../../../core/utils/http-error';
 import { formatPhone, normalizePhone } from '../../../core/utils/phone';
 import { Icon } from '../../../shared/components/icon/icon';
-import { GelPipe } from '../../../shared/pipes/price.pipe';
+import { ProductPrice } from '../../../shared/components/product-price/product-price';
 
 type FieldName = 'name' | 'phone' | 'address';
 
@@ -44,7 +44,7 @@ function minText(min: number) {
 /** Order request form for one product. Rendered only while it is open. */
 @Component({
   selector: 'app-order-dialog',
-  imports: [ReactiveFormsModule, Icon, GelPipe],
+  imports: [ReactiveFormsModule, Icon, ProductPrice],
   templateUrl: './order-dialog.html',
   styleUrl: './order-dialog.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

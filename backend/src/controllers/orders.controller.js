@@ -1,4 +1,5 @@
 const pool = require('../config/db');
+const { FINAL_PRICE } = require('../config/product-price');
 
 const ORDER_STATUSES = ['pending', 'sent'];
 
@@ -89,7 +90,13 @@ async function createOrder(req, res) {
     // The lock keeps the product from being deleted or sold out mid-order and makes simultaneous
     // identical requests queue up, so the duplicate check below cannot be raced.
     const [products] = await conn.query(
-      'SELECT id, name, price, stock_quantity FROM products WHERE id = ? LIMIT 1 FOR UPDATE',
+      `
+      SELECT p.id, p.name, ${FINAL_PRICE} AS final_price, p.stock_quantity
+      FROM products p
+      WHERE p.id = ?
+      LIMIT 1
+      FOR UPDATE
+      `,
       [order.productId]
     );
 
@@ -126,7 +133,7 @@ async function createOrder(req, res) {
         [
           order.productId,
           products[0].name,
-          products[0].price,
+          products[0].final_price,
           order.name,
           order.phone,
           order.address,

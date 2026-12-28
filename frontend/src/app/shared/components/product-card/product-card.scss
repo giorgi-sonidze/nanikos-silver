@@ -50,6 +50,37 @@
   font-weight: 600;
 }
 
+.sale {
+  position: absolute;
+  top: var(--space-3);
+  left: var(--space-3);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 8px;
+  font-size: 0.6875rem;
+  font-weight: 500;
+  line-height: 24px;
+  letter-spacing: 0.1em;
+  color: var(--white);
+  background: var(--rose-deep);
+  border-radius: var(--radius-sm);
+
+  // On the narrowest phones there is no room for it next to the heart.
+  @media (max-width: 374.98px) {
+    top: auto;
+    bottom: var(--space-2);
+    left: var(--space-2);
+  }
+}
+
+.sale__percent {
+  padding-right: 6px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  border-right: 1px solid rgba(255, 255, 255, 0.4);
+}
+
 // A sibling of the link, not a child: buttons may not be nested in links.
 .save {
   position: absolute;

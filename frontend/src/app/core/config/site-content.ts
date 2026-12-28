@@ -53,6 +53,7 @@ export const IMAGES = {
   aboutHero: unsplash('1506630448388-4e683c67ddb0', 1800),
   aboutCraft: unsplash('1515562141207-7a88fb7ce338', 1200),
   aboutWoman: unsplash('1611085583191-a3b181a88401', 1200),
+  sale: unsplash('1588444650733-d0767b753fc8', 1400),
   contact: unsplash('1588444837495-c6cfeb53f32d', 1200),
   fallbackProduct: unsplash('1588444837495-c6cfeb53f32d', 900),
   instagram: [

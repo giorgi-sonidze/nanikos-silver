@@ -1,0 +1,74 @@
+<section class="hero" aria-labelledby="sale-title">
+  <img
+    class="hero__img"
+    [class.is-ready]="heroReady()"
+    [src]="image"
+    alt=""
+    fetchpriority="high"
+    (load)="heroReady.set(true)"
+    (error)="heroReady.set(true)"
+  />
+  <div class="container hero__copy">
+    <h1 id="sale-title">ფასდაკლებები</h1>
+    <p>რჩეული ვერცხლის სამკაულები განსაკუთრებულ ფასად.</p>
+  </div>
+</section>
+
+<section class="container listing" aria-label="ფასდაკლებული სამკაულები">
+  @if (error()) {
+    <app-empty-state
+      icon="alert"
+      tone="error"
+      title="ფასდაკლებების ჩატვირთვა ვერ მოხერხდა"
+      message="სერვერთან კავშირი ვერ დამყარდა. შეამოწმეთ კავშირი და სცადეთ ხელახლა."
+    >
+      <button type="button" class="btn btn--outline btn--sm" (click)="load()">თავიდან ცდა</button>
+    </app-empty-state>
+  } @else if (!loading() && products().length === 0) {
+    <app-empty-state
+      title="ამჟამად ფასდაკლება არ მოქმედებს"
+      message="ახალი შეთავაზებები ამ გვერდზე გამოჩნდება. მანამდე დაათვალიერეთ სრული კოლექცია."
+    >
+      <a routerLink="/catalog" class="btn btn--sm">კატალოგის ნახვა</a>
+    </app-empty-state>
+  } @else {
+    <app-category-tabs
+      [items]="categories()"
+      [selected]="category()"
+      (selectedChange)="setCategory($event)"
+    />
+
+    <div class="toolbar">
+      <p aria-live="polite">
+        @if (!loading()) {
+          {{ results().length }} სამკაული
+        }
+      </p>
+      <app-sort-select [options]="sortOptions" [value]="sort()" (changed)="setSort($event)" />
+    </div>
+
+    @if (loading()) {
+      <div class="product-grid" aria-busy="true">
+        @for (s of skeletons; track s) {
+          <app-product-skeleton />
+        }
+      </div>
+    } @else if (results().length === 0) {
+      <app-empty-state
+        icon="search"
+        title="ამ კატეგორიაში ფასდაკლება არ არის"
+        message="ნახეთ ფასდაკლებული სამკაულები სხვა კატეგორიებიდან."
+      >
+        <button type="button" class="btn btn--outline btn--sm" (click)="setCategory(null)">
+          ყველას ნახვა
+        </button>
+      </app-empty-state>
+    } @else {
+      <div class="product-grid">
+        @for (p of results(); track p.id; let i = $index) {
+          <app-product-card [product]="p" [priority]="i < 4" />
+        }
+      </div>
+    }
+  }
+</section>

@@ -12,7 +12,7 @@
     </button>
 
     <nav class="nav nav--desktop" aria-label="მთავარი ნავიგაცია">
-      @for (item of nav; track item.path) {
+      @for (item of mainNav; track item.path) {
         <a
           [routerLink]="item.path"
           routerLinkActive="is-active"
@@ -27,6 +27,7 @@
     </a>
 
     <div class="tools">
+      <a routerLink="/sale" routerLinkActive="is-active" class="sale-link" aria-label="ფასდაკლებები — SALE">SALE</a>
       <a routerLink="/catalog" [queryParams]="{ focus: 'search' }" class="icon-btn" aria-label="ძიება კატალოგში">
         <app-icon name="search" [size]="22" />
       </a>
@@ -50,6 +51,7 @@
       <a
         [routerLink]="item.path"
         routerLinkActive="is-active"
+        [class.is-accent]="item.accent"
         [routerLinkActiveOptions]="{ exact: !!item.exact }"
         >{{ item.label }}</a
       >

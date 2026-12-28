@@ -19,6 +19,9 @@ export function toProduct(dto: ProductDto): Product {
     categoryId: dto.jewelery_type_id,
     categoryName: dto.jewelery_type_name,
     price: Number(dto.price) || 0,
+    finalPrice: Number(dto.final_price) || 0,
+    discountPercent:
+      dto.final_discount_percent === null ? null : Number(dto.final_discount_percent),
     description: dto.description,
     imageUrl,
     images: imageUrl ? [imageUrl] : [],
@@ -59,6 +62,7 @@ export class ProductsService {
     if (filters.purityId) params = params.set('purityId', filters.purityId);
     if (filters.genderId) params = params.set('genderId', filters.genderId);
     if (filters.featuredOnly) params = params.set('featuredOnly', 'true');
+    if (filters.onSaleOnly) params = params.set('onSaleOnly', 'true');
 
     return this.http
       .get<ProductDto[]>(API.products.list, { params })

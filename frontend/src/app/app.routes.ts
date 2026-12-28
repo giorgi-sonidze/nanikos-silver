@@ -32,6 +32,15 @@ export const routes: Routes = [
         loadComponent: () => import('./features/catalog/catalog').then((m) => m.CatalogPage),
       },
       {
+        path: 'sale',
+        title: 'ფასდაკლებები',
+        data: {
+          description:
+            "ფასდაკლებები Naniko's Silver-ში — ვერცხლის ბეჭდები, საყურეები, ყელსაბამები და სამაჯურები შემცირებულ ფასად.",
+        },
+        loadComponent: () => import('./features/sale/sale').then((m) => m.SalePage),
+      },
+      {
         path: 'product/:id',
         title: 'სამკაული',
         loadComponent: () =>

@@ -1,28 +1,11 @@
 <div class="container catalog">
   <h1>კოლექცია</h1>
 
-  <nav #tabs class="tabs" aria-label="კატეგორიები">
-    <button
-      type="button"
-      class="tab"
-      [class.is-active]="!selected().category"
-      [attr.aria-pressed]="!selected().category"
-      (click)="setFilter('category', null)"
-    >
-      ყველა
-    </button>
-    @for (c of categoryGroup()?.items; track c.id) {
-      <button
-        type="button"
-        class="tab"
-        [class.is-active]="selected().category === c.id"
-        [attr.aria-pressed]="selected().category === c.id"
-        (click)="setFilter('category', c.id)"
-      >
-        {{ c.name }}
-      </button>
-    }
-  </nav>
+  <app-category-tabs
+    [items]="categoryGroup()?.items ?? []"
+    [selected]="selected().category"
+    (selectedChange)="setFilter('category', $event)"
+  />
 
   <div class="toolbar">
     <label class="search">
@@ -58,15 +41,7 @@
       }
     </button>
 
-    <label class="control sort">
-      <span class="visually-hidden">დალაგება</span>
-      <select [value]="sort()" (change)="setSort($any($event.target).value)">
-        @for (o of sortOptions; track o.value) {
-          <option [value]="o.value" [selected]="o.value === sort()">{{ o.label }}</option>
-        }
-      </select>
-      <app-icon name="chevronDown" [size]="16" />
-    </label>
+    <app-sort-select [options]="sortOptions" [value]="sort()" (changed)="setSort($event)" />
   </div>
 
   <div class="status">

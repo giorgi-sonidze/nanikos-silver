@@ -22,16 +22,16 @@ import { ContactActions } from '../../shared/components/contact-actions/contact-
 import { EmptyState } from '../../shared/components/empty-state/empty-state';
 import { Icon } from '../../shared/components/icon/icon';
 import { ProductCard } from '../../shared/components/product-card/product-card';
+import { ProductPrice } from '../../shared/components/product-price/product-price';
 import { WishlistButton } from '../../shared/components/wishlist-button/wishlist-button';
-import { GelPipe } from '../../shared/pipes/price.pipe';
 import { OrderDialog } from './order-dialog/order-dialog';
 
 @Component({
   selector: 'app-product-detail-page',
   imports: [
     RouterLink,
-    GelPipe,
     ProductCard,
+    ProductPrice,
     ContactActions,
     EmptyState,
     Icon,

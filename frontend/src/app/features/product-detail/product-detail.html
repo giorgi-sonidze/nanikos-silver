@@ -78,7 +78,7 @@
 
       <div class="info">
         <h1>{{ p.name }}</h1>
-        <p class="price">{{ p.price | gel }}</p>
+        <p class="price"><app-product-price [product]="p" /></p>
         <p class="availability">ხელმისაწვდომია</p>
 
         <div class="order" #order>
@@ -141,7 +141,7 @@
   <div class="buy-bar" [class.is-hidden]="orderInView()" [attr.inert]="orderInView() ? '' : null">
     <div>
       <span class="buy-bar__name">{{ p.name }}</span>
-      <strong>{{ p.price | gel }}</strong>
+      <strong><app-product-price [product]="p" /></strong>
     </div>
     <button type="button" class="btn btn--rose" (click)="ordering.set(true)">შეუკვეთე</button>
   </div>

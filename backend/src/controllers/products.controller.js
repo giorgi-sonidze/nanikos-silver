@@ -1,6 +1,11 @@
 const fs = require('fs');
 const path = require('path');
 const pool = require('../config/db');
+const {
+  FINAL_PRICE,
+  HAS_ACTIVE_SALE,
+  FINAL_DISCOUNT_PERCENT,
+} = require('../config/product-price');
 
 function removeLocalUploadIfExists(imageUrl) {
   if (!imageUrl || !imageUrl.startsWith('/uploads/')) return;
@@ -40,12 +45,8 @@ const BASE_SELECT = `
     p.is_on_sale,
     p.discount_percent,
     p.sale_price,
-    CASE
-      WHEN p.is_on_sale = 1 AND p.sale_price IS NOT NULL THEN p.sale_price
-      WHEN p.is_on_sale = 1 AND p.discount_percent IS NOT NULL
-        THEN ROUND(p.price * (1 - p.discount_percent / 100), 2)
-      ELSE p.price
-    END AS final_price,
+    ${FINAL_PRICE} AS final_price,
+    ${FINAL_DISCOUNT_PERCENT} AS final_discount_percent,
     p.description,
     p.image_url,
     p.metal_type_id,
@@ -74,6 +75,7 @@ async function listProducts(req, res, next, includeSoldOut) {
       purityId,
       genderId,
       featuredOnly,
+      onSaleOnly,
     } = req.query;
 
     let sql = `${BASE_SELECT} WHERE 1=1`;
@@ -103,6 +105,10 @@ async function listProducts(req, res, next, includeSoldOut) {
 
     if (featuredOnly === 'true' || featuredOnly === '1') {
       sql += ' AND p.is_featured = 1';
+    }
+
+    if (onSaleOnly === 'true' || onSaleOnly === '1') {
+      sql += ` AND ${HAS_ACTIVE_SALE}`;
     }
 
     sql += ' ORDER BY p.created_at DESC, p.id DESC';

@@ -1,0 +1,56 @@
+@use 'mixins' as *;
+
+:host {
+  display: block;
+}
+
+.tabs {
+  position: relative; // offsetLeft of the tabs is measured from here
+  display: flex;
+  justify-content: safe center; // `safe` keeps the first tab reachable when the row overflows
+  gap: var(--space-5);
+  margin: var(--space-3) calc(var(--gutter) * -1) 0;
+  padding-inline: var(--gutter);
+  overflow-x: auto;
+  scrollbar-width: none;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
+
+  @include mq(md) {
+    gap: clamp(1.5rem, 3vw, 2.75rem);
+  }
+}
+
+.tab {
+  position: relative;
+  flex-shrink: 0;
+  min-height: 44px;
+  font-size: var(--fs-sm);
+  color: var(--ink-soft);
+  transition: color 0.25s var(--ease);
+
+  &::after {
+    content: '';
+    position: absolute;
+    inset: auto 0 8px;
+    height: 1.5px;
+    background: var(--rose-accent);
+    transform: scaleX(0);
+    transition: transform 0.35s var(--ease);
+  }
+
+  &:hover,
+  &.is-active {
+    color: var(--charcoal);
+  }
+
+  &.is-active::after {
+    transform: none;
+  }
+
+  &:focus-visible {
+    outline-offset: -2px;
+  }
+}
